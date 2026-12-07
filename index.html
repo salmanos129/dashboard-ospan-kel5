@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dashboard OSPAN Kelompok 5 - Pantai Barat Sumatra</title>
+  <!-- Pustaka Peta Interaktif Leaflet.js -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -23,7 +26,7 @@
     header p { margin: 0; opacity: 0.9; }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
       gap: 16px;
     }
     .panel {
@@ -32,12 +35,53 @@
       border-radius: 10px;
       box-shadow: 0 2px 6px rgba(0,0,0,0.08);
     }
+    .panel.wide {
+      grid-column: span 2;
+    }
+    @media (max-width: 768px) {
+      .panel.wide { grid-column: span 1; }
+    }
     .panel h2 {
       margin-top: 0;
       font-size: 1.1rem;
       color: #0f4c81;
       border-bottom: 2px solid #e5e7eb;
       padding-bottom: 8px;
+    }
+    #map {
+      height: 360px;
+      width: 100%;
+      border-radius: 8px;
+      margin-top: 10px;
+    }
+    .calc-group {
+      margin-bottom: 14px;
+    }
+    .calc-group label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .calc-group input[type="range"] {
+      width: 100%;
+      accent-color: #0f4c81;
+    }
+    .calc-results {
+      background: #eff6ff;
+      border-left: 4px solid #0f4c81;
+      padding: 12px 16px;
+      border-radius: 6px;
+      margin-top: 16px;
+    }
+    .calc-results p {
+      margin: 6px 0;
+      font-size: 0.95rem;
+    }
+    .val-highlight {
+      font-weight: 700;
+      color: #0f4c81;
     }
   </style>
 </head>
@@ -48,14 +92,159 @@
   </header>
 
   <main class="grid">
-    <section class="panel"><h2>1. Ringkasan Pemangku Kepentingan</h2><p>Ringkasan bahasa awam untuk BPBD Sumatra Barat (&le; 300 kata).</p></section>
-    <section class="panel"><h2>2. Peta Interaktif</h2><p>Domain Padang–Bengkulu (99°–103° BT; 1°–4° LS).</p></section>
-    <section class="panel"><h2>3. Stasiun & Deret Waktu</h2><p>Grafik SLA, Hovmöller, dan Lag-Korelasi.</p></section>
-    <section class="panel"><h2>4. Prediksi H3 vs Hasil</h2><p>Perbandingan prediksi teoritis dan hasil olahan data.</p></section>
-    <section class="panel"><h2>5. Uji Klaim</h2><p>Putusan atas klaim IOD positif 2019 beserta bukti.</p></section>
-    <section class="panel"><h2>6. Kalkulator "Bagaimana Jika"</h2><p>Simulasi interaktif parameter gelombang Kelvin & Ekman.</p></section>
-    <section class="panel"><h2>7. Skenario Tambahan (H8)</h2><p>Menunggu skenario tambahan hari ke-8.</p></section>
-    <section class="panel"><h2>8. Metode & Data</h2><p>Daftar dataset (D1–D10), keterbatasan, dan pembagian kerja.</p></section>
+    <!-- PANEL 1 -->
+    <section class="panel">
+      <h2>1. Ringkasan Pemangku Kepentingan</h2>
+      <p>Ringkasan bahasa awam untuk BPBD Sumatra Barat (&le; 300 kata, tanpa rumus) akan diisi setelah hasil olahan data final.</p>
+    </section>
+
+    <!-- PANEL 2: PETA INTERAKTIF -->
+    <section class="panel wide">
+      <h2>2. Peta Interaktif Wilayah Kajian</h2>
+      <p style="font-size: 0.9rem; margin: 0;">Domain Padang–Bengkulu (99°–103° BT; 1°–4° LS) dan stasiun pasut acuan. Klik titik stasiun untuk melihat detail.</p>
+      <div id="map"></div>
+    </section>
+
+    <!-- PANEL 3 -->
+    <section class="panel">
+      <h2>3. Stasiun & Deret Waktu</h2>
+      <p>Grafik deret waktu SLA, diagram Hovmöller, dan lag-korelasi (akan dimuat dari berkas <code>data/*.json</code>).</p>
+    </section>
+
+    <!-- PANEL 4 -->
+    <section class="panel">
+      <h2>4. Prediksi H3 vs Hasil</h2>
+      <p>Perbandingan prediksi teoritis dan hasil olahan data beserta selisih dan penjelasannya.</p>
+    </section>
+
+    <!-- PANEL 5 -->
+    <section class="panel">
+      <h2>5. Uji Klaim</h2>
+      <p><strong>Klaim:</strong> "IOD positif 2019 menaikkan muka laut di pantai barat Sumatra."</p>
+      <p>Putusan dan tautan bukti grafik akan dihubungkan setelah data Panel 3 masuk.</p>
+    </section>
+
+    <!-- PANEL 6: KALKULATOR BAGAIMANA JIKA -->
+    <section class="panel wide">
+      <h2>6. Kalkulator "Bagaimana Jika" (Gelombang Kelvin & Radius Rossby)</h2>
+      <p style="font-size: 0.9rem; margin-top: 0;">Geser parameter di bawah untuk melihat perubahan waktu tempuh sinyal (<i>lead time</i> peringatan dini) dan lebar sinyal pantai ($R = c/|f|$).</p>
+
+      <div class="calc-group">
+        <label>
+          <span>Kecepatan Fase Kelvin Baroklinik (c)</span>
+          <span id="label-c" class="val-highlight">2.5 m/s</span>
+        </label>
+        <input type="range" id="slider-c" min="1.0" max="3.5" step="0.1" value="2.5" />
+      </div>
+
+      <div class="calc-group">
+        <label>
+          <span>Jarak Sumber Sinyal di Ekuator ke Padang (L)</span>
+          <span id="label-L" class="val-highlight">2000 km</span>
+        </label>
+        <input type="range" id="slider-L" min="500" max="4000" step="100" value="2000" />
+      </div>
+
+      <div class="calc-group">
+        <label>
+          <span>Lintang Pengamatan (&phi; LS) — Padang ~1° LS, Bengkulu ~4° LS</span>
+          <span id="label-lat" class="val-highlight">1.0° LS</span>
+        </label>
+        <input type="range" id="slider-lat" min="0.5" max="10.0" step="0.5" value="1.0" />
+      </div>
+
+      <div class="calc-results">
+        <p>Estimasi Waktu Tempuh (<i>Lead Time</i>): <span id="out-time" class="val-highlight">-</span></p>
+        <p>Parameter Coriolis (|f|): <span id="out-f" class="val-highlight">-</span></p>
+        <p>Radius Deformasi Baroklinik (R): <span id="out-R" class="val-highlight">-</span></p>
+      </div>
+    </section>
+
+    <!-- PANEL 7 -->
+    <section class="panel">
+      <h2>7. Skenario Tambahan (H8)</h2>
+      <p>Menunggu skenario tambahan hari ke-8.</p>
+    </section>
+
+    <!-- PANEL 8 -->
+    <section class="panel">
+      <h2>8. Metode & Data</h2>
+      <p>Daftar dataset (D1, D3, D4, D5, D7, D10), keterbatasan data, tautan repositori, dan pembagian kerja kelompok.</p>
+    </section>
   </main>
+
+  <script>
+    // === 1. INISIALISASI PETA INTERAKTIF (LEAFLET) ===
+    const map = L.map('map').setView([-2.5, 101.0], 6);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Kotak Domain Kajian Padang - Bengkulu (99-103 BT; 1-4 LS)
+    const domainBounds = [[-1.0, 99.0], [-4.0, 103.0]];
+    L.rectangle(domainBounds, {
+      color: '#0f4c81',
+      weight: 2,
+      fillOpacity: 0.12
+    }).addTo(map).bindPopup('<b>Domain Kajian Kelompok 5</b><br>Padang–Bengkulu (99°–103° BT; 1°–4° LS)');
+
+    // Titik Stasiun Pasut (D1)
+    const stasiun = [
+      { nama: 'Stasiun Pasut Padang (Teluk Bayur)', lat: -1.00, lon: 100.37, ket: 'Stasiun utama (~1° LS)' },
+      { nama: 'Stasiun Pasut Bengkulu (Pulau Baai)', lat: -3.90, lon: 102.30, ket: 'Stasiun selatan domain (~4° LS)' },
+      { nama: 'Stasiun Pembanding: Cilacap (Selatan Jawa)', lat: -7.75, lon: 109.02, ket: 'Stasiun kontrol rambatan sinyal' }
+    ];
+
+    stasiun.forEach(st => {
+      L.circleMarker([st.lat, st.lon], {
+        radius: 7,
+        fillColor: '#dc2626',
+        color: '#ffffff',
+        weight: 2,
+        opacity: 1,
+        fillOpacity: 0.9
+      }).addTo(map).bindPopup(`<b>${st.nama}</b><br>${st.ket}<br>Koordinat: ${st.lat}°, ${st.lon}°`);
+    });
+
+    // === 2. LOGIKA KALKULATOR "BAGAIMANA JIKA" ===
+    const sliderC = document.getElementById('slider-c');
+    const sliderL = document.getElementById('slider-L');
+    const sliderLat = document.getElementById('slider-lat');
+
+    function updateCalculator() {
+      const c = parseFloat(sliderC.value);      // m/s
+      const L = parseFloat(sliderL.value);      // km
+      const lat = parseFloat(sliderLat.value);  // derajat LS
+
+      // Update label slider
+      document.getElementById('label-c').textContent = `${c.toFixed(1)} m/s`;
+      document.getElementById('label-L').textContent = `${L} km`;
+      document.getElementById('label-lat').textContent = `${lat.toFixed(1)}° LS`;
+
+      // Hitung Waktu Tempuh (hari)
+      const timeDays = (L * 1000) / (c * 86400);
+
+      // Hitung Coriolis f = 2 * Omega * sin(lat)
+      const omega = 7.2921e-5; // rad/s
+      const latRad = lat * (Math.PI / 180);
+      const f = 2 * omega * Math.sin(latRad);
+
+      // Hitung Radius Deformasi Rossby R = c / |f| (dalam km)
+      const R_km = (c / f) / 1000;
+
+      // Tampilkan hasil
+      document.getElementById('out-time').textContent = `${timeDays.toFixed(1)} hari`;
+      document.getElementById('out-f').textContent = `${f.toExponential(2)} s⁻¹`;
+      document.getElementById('out-R').textContent = `${R_km.toFixed(1)} km`;
+    }
+
+    sliderC.addEventListener('input', updateCalculator);
+    sliderL.addEventListener('input', updateCalculator);
+    sliderLat.addEventListener('input', updateCalculator);
+
+    // Jalankan sekali saat halaman pertama dibuka
+    updateCalculator();
+  </script>
 </body>
 </html>
