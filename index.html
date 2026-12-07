@@ -1460,9 +1460,10 @@
     });
 
     // === 5. PETA INTERAKTIF LEAFLET + D3 GEOJSON ===
+    const map = L.map('map').setView([-2.5, 96.0], 5);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  attribution: '&copy; OpenStreetMap contributors'
-}).addTo(map);
+    attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
 
     const geoLayerGroup = L.layerGroup().addTo(map);
     let d3GeoJson = null;
