@@ -3,1595 +3,597 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Oseanografi ITB — Kajian Muka Laut & IOD Sumatra Barat | Kelompok 5</title>
-
-  <!-- Google Fonts: IBM Plex Sans (Gaya Korporat SLB) & IBM Plex Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
-
-  <!-- Leaflet (Peta), Plotly (Grafik), Lucide (Ikon) -->
+  <title>Kajian Dinamika IOD Positif 2019 & Muka Laut Pantai Barat Sumatra | Oseanografi ITB</title>
+  <!-- Plotly & Leaflet CDN -->
+  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-
   <style>
     :root {
-      /* Palet Utama: #4DDDFF + Putih */
-      --cyan: #4DDDFF;
-      --cyan-deep: #0284C7;
-      --slb-blue: #0056B3;
-      --cyan-soft: rgba(77, 221, 255, 0.14);
-
-      --bg-page: #F4F8FB;
-      --bg-card: #FFFFFF;
-      --bg-subtle: #EBF3F9;
-      --text-main: #0B2545;
-      --text-muted: #475569;
-      --border: #D5E4EE;
-      --shadow: 0 6px 22px rgba(11, 37, 69, 0.06);
-
-      /* Color Code Khusus per Bagian */
-      --c-ringkasan: #10B981;  /* Emerald */
-      --c-klaim:     #E11D48;  /* Crimson Coral */
-      --c-peta:      #0284C7;  /* Ocean Cyan */
-      --c-grafik:    #7C3AED;  /* Violet */
-      --c-simulasi:  #D97706;  /* Gold Amber */
-      --c-prediksi:  #0D9488;  /* Deep Teal */
-      --c-h8:        #EA580C;  /* Orange */
-      --c-metode:    #2563EB;  /* Corporate Blue */
-
-      --header-h: 102px;
-      --sidebar-w: 260px;
+      --accent: #4DDDFF;
+      --accent-dark: #0099CC;
+      --bg: #FFFFFF;
+      --bg-alt: #F4F9FC;
+      --card: #FFFFFF;
+      --text: #0F172A;
+      --muted: #475569;
+      --border: #E2E8F0;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
     }
-
     [data-theme="dark"] {
-      --cyan-deep: #4DDDFF;
-      --slb-blue: #06345C;
-      --bg-page: #06121E;
-      --bg-card: #0C1E30;
-      --bg-subtle: #11283F;
-      --text-main: #FFFFFF;
-      --text-muted: #94A3B8;
-      --border: #1B3652;
-      --shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+      --bg: #0B1120;
+      --bg-alt: #111827;
+      --card: #1E293B;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --border: #334155;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
-
-    * { box-sizing: border-box; }
-    html {
-      scroll-behavior: smooth;
-      scroll-padding-top: calc(var(--header-h) + 18px);
-    }
+    * { box-sizing: border-box; scroll-behavior: smooth; }
     body {
-      margin: 0;
-      font-family: 'IBM Plex Sans', sans-serif;
-      background-color: var(--bg-page);
-      color: var(--text-main);
-      transition: background-color 0.25s ease, color 0.25s ease;
-    }
-
-    h1, h2, h3, h4 {
-      font-family: 'IBM Plex Sans', sans-serif;
-      margin-top: 0;
-      letter-spacing: -0.015em;
-    }
-    .mono { font-family: 'IBM Plex Mono', monospace; }
-
-    /* Format Rumus Matematika yang Rapi */
-    .math-inline {
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 0.92em;
-      background: var(--bg-subtle);
-      border: 1px solid var(--border);
-      padding: 2px 6px;
-      color: var(--text-main);
-      white-space: nowrap;
-    }
-    .math-inline i {
-      font-style: italic;
-      font-family: 'Georgia', serif;
-      font-size: 1.04em;
-    }
-
-    /* ============================================================
-       1. HEADER 2-TINGKAT ALA SLB (KOTAK TEGAS & FORMAL)
-    ============================================================ */
-    .slb-header {
-      position: fixed;
-      top: 0; left: 0; right: 0;
-      height: var(--header-h);
-      z-index: 1200;
-      display: flex;
-      background: var(--bg-card);
-      border-bottom: 1px solid var(--border);
-      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06);
-    }
-
-    .slb-brand {
-      width: var(--sidebar-w);
-      min-width: 235px;
-      background: var(--bg-card);
-      border-right: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 0 18px;
-      text-decoration: none;
-      color: var(--text-main);
-    }
-
-    .slb-brand img {
-      width: 44px;
-      height: 44px;
-      object-fit: contain;
-      background: #FFFFFF;
-      padding: 2px;
-    }
-
-    .slb-brand-text strong {
-      display: block;
-      font-size: 0.98rem;
-      font-weight: 700;
-      letter-spacing: 0.03em;
-      color: var(--cyan-deep);
-      line-height: 1.15;
-    }
-
-    .slb-brand-text span {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      font-weight: 500;
-      letter-spacing: 0.01em;
-    }
-
-    .slb-nav-right {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
-
-    /* Baris Atas (Biru Solid ala SLB) */
-    .slb-top-bar {
-      height: 50px;
-      background: linear-gradient(90deg, var(--slb-blue) 0%, #0284C7 68%, #0EA5E9 100%);
-      display: flex;
-      align-items: stretch;
-      justify-content: space-between;
-      padding: 0;
-      color: #FFFFFF;
-    }
-
-    .slb-top-left, .slb-top-right {
-      display: flex;
-      align-items: stretch;
-    }
-
-    .slb-top-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 0 18px;
-      color: #FFFFFF;
-      text-decoration: none;
-      font-family: 'IBM Plex Sans', sans-serif;
-      font-size: 0.84rem;
-      font-weight: 500;
-      background: transparent;
-      border: none;
-      border-right: 1px solid rgba(255, 255, 255, 0.18);
-      cursor: pointer;
-      transition: background 0.2s ease;
-    }
-
-    .slb-top-link:hover {
-      background: rgba(255, 255, 255, 0.15);
-    }
-
-    .slb-top-link.active-home {
-      background: var(--bg-card);
-      color: var(--cyan-deep);
-      font-weight: 600;
-      border-right: none;
-    }
-
-    /* Baris Bawah (Submenu Smooth-Scroll) */
-    .slb-sub-bar {
-      height: 52px;
-      background: var(--bg-card);
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      padding: 0 18px;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .slb-sub-bar::-webkit-scrollbar { display: none; }
-
-    .sub-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 8px 12px;
-      border-radius: 0;
-      text-decoration: none;
-      color: var(--text-muted);
-      font-size: 0.83rem;
-      font-weight: 500;
-      white-space: nowrap;
-      transition: all 0.2s ease;
-      border-bottom: 2px solid transparent;
-    }
-
-    .sub-link:hover, .sub-link.active {
-      color: var(--text-main);
-      background: var(--bg-subtle);
-      border-bottom-color: var(--sec-color, var(--cyan));
-      font-weight: 600;
-    }
-
-    .dot-ind {
-      width: 7px;
-      height: 7px;
-      background: var(--sec-color, var(--cyan));
-      display: inline-block;
-    }
-
-    /* ============================================================
-       2. SIDEBAR KIRI TERPISAH (DEFAULT TERTUTUP)
-    ============================================================ */
-    .side-nav {
-      position: fixed;
-      top: var(--header-h);
-      left: 0;
-      bottom: 0;
-      width: var(--sidebar-w);
-      background: var(--bg-card);
-      border-right: 1px solid var(--border);
-      z-index: 1150;
-      padding: 18px 14px;
-      overflow-y: auto;
-      transform: translateX(-100%);
-      transition: transform 0.26s ease;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      box-shadow: 8px 0 28px rgba(0, 0, 0, 0.14);
-    }
-
-    body.sidebar-open .side-nav {
-      transform: translateX(0);
-    }
-
-    .side-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 4px 8px 12px;
-      margin-bottom: 6px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .side-title {
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
-      font-weight: 700;
-    }
-
-    .side-close-btn {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      width: 26px;
-      height: 26px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-    .side-close-btn:hover {
-      border-color: var(--cyan);
-      color: var(--text-main);
-    }
-
-    .side-link {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 0;
-      text-decoration: none;
-      color: var(--text-muted);
-      font-size: 0.84rem;
-      font-weight: 500;
-      border-left: 3px solid transparent;
-      transition: all 0.2s ease;
-    }
-
-    .side-link:hover {
-      background: var(--bg-subtle);
-      color: var(--text-main);
-    }
-
-    .side-link.active {
-      background: var(--bg-subtle);
-      color: var(--text-main);
-      border-left-color: var(--sec-color, var(--cyan));
-      font-weight: 600;
-    }
-
-    .side-footer-box {
-      margin-top: auto;
-      padding: 12px;
-      border-radius: 0;
-      background: var(--bg-subtle);
-      border: 1px solid var(--border);
-      border-left: 3px solid var(--cyan);
-      font-size: 0.76rem;
-      color: var(--text-muted);
-      line-height: 1.5;
-    }
-
-    /* ============================================================
-       3. AREA KONTEN UTAMA (LEBAR PENUH SAAT SIDEBAR TERTUTUP)
-    ============================================================ */
-    .page-wrapper {
-      margin-top: var(--header-h);
-      margin-left: 0;
-      transition: margin-left 0.26s ease;
-    }
-
-    @media (min-width: 961px) {
-      body.sidebar-open .page-wrapper {
-        margin-left: var(--sidebar-w);
-      }
-    }
-
-    /* === HERO FULL-BLEED VIDEO BACKGROUND JELAS ALA SLB === */
-    .hero-section {
-      position: relative;
-      min-height: 84vh;
-      display: flex;
-      align-items: center;
-      overflow: hidden;
-      background: #041A2E;
-      color: #FFFFFF;
-    }
-
-    .hero-bg-media {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      z-index: 0;
-      /* Lebih terang & jernih agar video laut terlihat jelas */
-      filter: brightness(0.86) contrast(1.06);
-    }
-
-    .hero-overlay {
-      position: absolute;
-      inset: 0;
-      /* Transparansi jauh lebih ringan di kanan agar video tampil maksimal */
-      background: linear-gradient(
-        100deg,
-        rgba(4, 22, 40, 0.72) 0%,
-        rgba(6, 36, 62, 0.45) 52%,
-        rgba(6, 36, 62, 0.16) 100%
-      );
-      z-index: 1;
-    }
-
-    .hero-content {
-      position: relative;
-      z-index: 2;
-      max-width: 1180px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 64px 36px;
-    }
-
-    .hero-pill-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 24px;
-    }
-
-    .itb-box-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      background: rgba(6, 18, 30, 0.55);
-      backdrop-filter: blur(6px);
-      border: 1px solid rgba(77, 221, 255, 0.6);
-      padding: 6px 14px 6px 8px;
-      border-radius: 0;
-      font-size: 0.8rem;
-      font-weight: 500;
-    }
-
-    .itb-box-tag img {
-      width: 26px;
-      height: 26px;
-      background: #FFFFFF;
-      padding: 2px;
-      object-fit: contain;
-    }
-
-    .hero-course-tag {
-      background: rgba(77, 221, 255, 0.18);
-      border: 1px solid #4DDDFF;
-      color: #4DDDFF;
-      padding: 7px 14px;
-      border-radius: 0;
-      font-size: 0.76rem;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-    }
-
-    /* Tipografi Light-Weight ala SLB */
-    .hero-headline {
-      font-size: clamp(2.2rem, 4.6vw, 3.65rem);
-      font-weight: 300;
-      line-height: 1.12;
-      max-width: 840px;
-      margin-bottom: 20px;
-      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.45);
-    }
-
-    .hero-headline span {
-      color: #4DDDFF;
-      font-weight: 400;
-    }
-
-    .hero-lead {
-      font-size: 1.05rem;
-      font-weight: 400;
-      line-height: 1.65;
-      color: rgba(255, 255, 255, 0.94);
-      max-width: 720px;
-      margin-bottom: 30px;
-      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
-    }
-
-    /* Tombol Kotak Tegas ala SLB */
-    .slb-cta-row {
-      display: flex;
-      gap: 14px;
-      flex-wrap: wrap;
-      margin-bottom: 36px;
-    }
-
-    .btn-slb-primary {
-      display: inline-flex;
-      align-items: center;
-      gap: 12px;
-      background: #4DDDFF;
-      color: #06121E;
-      text-decoration: none;
-      padding: 14px 28px;
-      font-weight: 600;
-      font-size: 0.92rem;
-      border-radius: 0;
-      transition: transform 0.15s ease, box-shadow 0.2s ease;
-    }
-
-    .btn-slb-primary:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 24px rgba(77, 221, 255, 0.45);
-    }
-
-    .btn-slb-white {
-      display: inline-flex;
-      align-items: center;
-      gap: 12px;
-      background: #FFFFFF;
-      color: #0056B3;
-      text-decoration: none;
-      padding: 14px 28px;
-      font-weight: 600;
-      font-size: 0.92rem;
-      border-radius: 0;
-      transition: transform 0.15s ease;
-    }
-
-    .btn-slb-white:hover {
-      transform: translateY(-2px);
-    }
-
-    .hero-team-strip {
-      background: rgba(6, 18, 30, 0.58);
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-left: 4px solid #4DDDFF;
-      padding: 16px 22px;
-      border-radius: 0;
-      max-width: 820px;
-    }
-
-    .hero-team-strip .label {
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: #4DDDFF;
-      font-weight: 600;
-      margin-bottom: 8px;
-    }
-
-    .team-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .team-chip {
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      padding: 5px 12px;
-      border-radius: 0;
-      font-size: 0.84rem;
-      font-weight: 500;
-    }
-
-    /* ============================================================
-       4. BAND BAGIAN BERWARNA (KOTAK TEGAS & COLOR CODE)
-    ============================================================ */
-    .section-band {
-      padding: 58px 32px;
-      border-top: 4px solid var(--sec-color, var(--cyan));
-    }
-
-    .section-band:nth-of-type(even) {
-      background: var(--bg-subtle);
-    }
-
-    .section-inner {
-      max-width: 1160px;
-      margin: 0 auto;
-    }
-
-    .sec-header {
-      margin-bottom: 28px;
-    }
-
-    .sec-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: color-mix(in srgb, var(--sec-color) 12%, transparent);
-      color: var(--sec-color);
-      border: 1px solid var(--sec-color);
-      padding: 5px 12px;
-      border-radius: 0;
-      font-size: 0.75rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      margin-bottom: 12px;
-    }
-
-    .sec-header h2 {
-      font-size: clamp(1.55rem, 2.6vw, 2.15rem);
-      font-weight: 400;
-      margin-bottom: 8px;
-    }
-
-    .sec-header p {
-      margin: 0;
-      color: var(--text-muted);
-      font-size: 0.96rem;
-      max-width: 780px;
-      line-height: 1.65;
-    }
-
-    /* Kartu & Grid Kotak Tegas */
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-top: 3px solid var(--sec-color, var(--cyan));
-      border-radius: 0;
-      padding: 24px;
-      box-shadow: var(--shadow);
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 20px;
-    }
-
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 18px;
-    }
-
-    .grid-4 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 16px;
-    }
-
-    .kpi-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-left: 4px solid var(--sec-color, var(--cyan));
-      border-radius: 0;
-      padding: 18px;
-      box-shadow: var(--shadow);
-    }
-
-    .kpi-label {
-      font-size: 0.78rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      color: var(--text-muted);
-      margin-bottom: 6px;
-    }
-
-    .kpi-val {
-      font-size: 1.5rem;
-      font-weight: 600;
-      color: var(--sec-color, var(--text-main));
-      margin-bottom: 4px;
-    }
-
-    .kpi-sub {
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      line-height: 1.45;
-    }
-
-    /* Cek Fakta Banner */
-    .verdict-banner {
-      background: color-mix(in srgb, var(--c-klaim) 10%, var(--bg-card));
-      border: 2px solid var(--c-klaim);
-      border-radius: 0;
-      padding: 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 20px;
-      flex-wrap: wrap;
-      margin-bottom: 20px;
-    }
-
-    .verdict-stamp {
-      background: var(--c-klaim);
-      color: #FFFFFF;
-      font-weight: 700;
-      font-size: 1.08rem;
-      padding: 12px 24px;
-      border-radius: 0;
-      letter-spacing: 0.06em;
-    }
-
-    .jump-btn {
-      display: inline-block;
-      margin-top: 10px;
-      text-decoration: none;
-      font-size: 0.84rem;
-      font-weight: 600;
-      color: var(--sec-color);
-    }
-
-    /* Peta */
-    #map {
-      height: 440px;
-      width: 100%;
-      border-radius: 0;
-      border: 1px solid var(--border);
-      z-index: 1;
-    }
-
-    .map-select {
-      padding: 8px 14px;
-      border-radius: 0;
-      border: 1px solid var(--border);
-      background: var(--bg-subtle);
-      color: var(--text-main);
-      font-family: 'IBM Plex Sans', sans-serif;
-      font-weight: 600;
-    }
-
-    /* Grafik Subtab */
-    .subtab-bar {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
-    }
-
-    .subtab-btn {
-      padding: 9px 16px;
-      border-radius: 0;
-      border: 1px solid var(--border);
-      background: var(--bg-subtle);
-      color: var(--text-muted);
-      font-family: 'IBM Plex Sans', sans-serif;
-      font-weight: 600;
-      font-size: 0.84rem;
-      cursor: pointer;
-    }
-
-    .subtab-btn.active {
-      background: var(--c-grafik);
-      color: #FFFFFF;
-      border-color: var(--c-grafik);
-    }
-
-    .guide-box {
-      background: color-mix(in srgb, var(--sec-color) 10%, var(--bg-card));
-      border-left: 4px solid var(--sec-color);
-      padding: 14px 18px;
-      border-radius: 0;
-      margin-top: 16px;
-      font-size: 0.9rem;
+      margin: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg); color: var(--text); transition: background .3s, color .3s;
       line-height: 1.6;
     }
 
-    /* Kalkulator */
-    .preset-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 20px;
+    /* Top Navbar */
+    header {
+      position: sticky; top: 0; z-index: 1000;
+      background: rgba(11, 17, 32, 0.92); backdrop-filter: blur(10px);
+      color: #fff; border-bottom: 2px solid var(--accent);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.75rem 1.5rem;
     }
+    .brand { display: flex; align-items: center; gap: 0.75rem; font-weight: 700; font-size: 1rem; }
+    .brand span { color: var(--accent); }
+    .nav-links { display: flex; gap: 1.1rem; flex-wrap: wrap; }
+    .nav-links a { color: #E2E8F0; text-decoration: none; font-size: 0.88rem; font-weight: 500; }
+    .nav-links a:hover { color: var(--accent); }
+    .nav-actions { display: flex; gap: 0.5rem; align-items: center; }
+    .btn-icon {
+      background: transparent; border: 1px solid var(--accent); color: var(--accent);
+      padding: 0.35rem 0.7rem; border-radius: 6px; cursor: pointer; font-size: 0.85rem;
+    }
+    .btn-icon:hover { background: var(--accent); color: #0B1120; }
 
-    .preset-btn {
-      padding: 8px 14px;
-      border-radius: 0;
-      border: 1px solid var(--c-simulasi);
-      background: color-mix(in srgb, var(--c-simulasi) 10%, var(--bg-card));
-      color: var(--text-main);
-      font-family: 'IBM Plex Sans', sans-serif;
-      font-size: 0.83rem;
-      font-weight: 600;
-      cursor: pointer;
+    /* Collapsible Sidebar */
+    #sidebar {
+      position: fixed; top: 60px; left: -270px; width: 260px; height: calc(100vh - 60px);
+      background: var(--card); border-right: 1px solid var(--border);
+      padding: 1.25rem; z-index: 999; transition: left .3s ease;
+      overflow-y: auto; box-shadow: var(--shadow);
     }
-    .preset-btn:hover {
-      background: var(--c-simulasi);
-      color: #FFFFFF;
+    #sidebar.open { left: 0; }
+    #sidebar h4 { margin-top: 0; color: var(--accent-dark); font-size: 0.9rem; text-transform: uppercase; letter-spacing: .05em; }
+    #sidebar a {
+      display: block; padding: 0.5rem 0.6rem; color: var(--text); text-decoration: none;
+      border-radius: 6px; font-size: 0.9rem; margin-bottom: 0.25rem;
     }
+    #sidebar a:hover { background: var(--bg-alt); color: var(--accent-dark); }
 
-    .calc-group { margin-bottom: 18px; }
-    .calc-group label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.9rem;
-      font-weight: 500;
-      margin-bottom: 6px;
+    /* Sections */
+    section { padding: 4rem 1.5rem; max-width: 1200px; margin: 0 auto; }
+    .alt-bg { background: var(--bg-alt); max-width: 100%; }
+    .alt-bg > .inner { max-width: 1200px; margin: 0 auto; }
+    .sec-tag {
+      display: inline-block; font-size: 0.78rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .08em; color: var(--accent-dark); margin-bottom: 0.4rem;
     }
-    .calc-group input[type="range"] {
-      width: 100%;
-      accent-color: var(--c-simulasi);
-      cursor: pointer;
-    }
+    [data-theme="dark"] .sec-tag { color: var(--accent); }
+    h1, h2, h3 { margin-top: 0; line-height: 1.25; }
+    h2 { font-size: 1.85rem; margin-bottom: 0.75rem; }
+    .lead { color: var(--muted); max-width: 780px; margin-bottom: 2rem; }
 
-    /* Tabel */
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.88rem;
+    /* Hero (SLB-inspired clean banner) */
+    .hero {
+      background: linear-gradient(135deg, #061529 0%, #0B2A4A 60%, #0E4D64 100%);
+      color: #fff; max-width: 100%; padding: 5rem 1.5rem 4rem;
+      border-bottom: 4px solid var(--accent);
     }
-    th, td {
-      text-align: left;
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--border);
-    }
-    th {
-      background: var(--bg-subtle);
-      font-weight: 600;
-      text-transform: uppercase;
-      font-size: 0.78rem;
-      letter-spacing: 0.04em;
-    }
+    .hero .inner { max-width: 1200px; margin: 0 auto; }
+    .hero h1 { font-size: clamp(1.9rem, 4vw, 3rem); max-width: 900px; }
+    .hero p { color: #CBD5E1; max-width: 750px; font-size: 1.05rem; }
 
-    /* Footer Trademark ITB */
+    /* Cards & Grids */
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-top: 3px solid var(--accent); border-radius: 10px;
+      padding: 1.4rem; box-shadow: var(--shadow);
+    }
+    .kpi-card {
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(77,221,255,0.35);
+      border-left: 4px solid var(--accent); border-radius: 8px; padding: 1.2rem;
+    }
+    .kpi-val { font-size: 2rem; font-weight: 800; color: var(--accent); margin: 0.2rem 0; }
+    .kpi-lbl { font-size: 0.85rem; color: #CBD5E1; }
+
+    /* Tabs (Bagian 4) */
+    .tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+    .tab-btn {
+      padding: 0.6rem 1rem; border: 1px solid var(--border); background: var(--card);
+      color: var(--text); border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem;
+    }
+    .tab-btn.active { background: var(--accent); color: #061529; border-color: var(--accent); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .chart-box { width: 100%; height: 460px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 0.5rem; }
+
+    /* Map */
+    #map { width: 100%; height: 480px; border-radius: 10px; border: 1px solid var(--border); z-index: 1; }
+
+    /* Calculator */
+    .calc-input { width: 100%; padding: 0.5rem; margin: 0.3rem 0 0.9rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); }
+    .formula-box { background: var(--bg-alt); border-left: 4px solid var(--accent); padding: 0.9rem 1rem; border-radius: 6px; font-family: monospace; font-size: 0.95rem; margin-bottom: 1rem; }
+
+    /* Links & Footer */
+    .script-list a {
+      display: inline-block; margin: 0.3rem 0.4rem 0.3rem 0; padding: 0.45rem 0.85rem;
+      background: var(--bg-alt); border: 1px solid var(--border); border-radius: 6px;
+      color: var(--accent-dark); text-decoration: none; font-size: 0.88rem; font-weight: 600;
+    }
+    [data-theme="dark"] .script-list a { color: var(--accent); }
+    .script-list a:hover { border-color: var(--accent); }
     footer {
-      background: var(--bg-card);
-      border-top: 2px solid var(--cyan);
-      padding: 28px 32px;
+      background: #061529; color: #94A3B8; text-align: center;
+      padding: 2rem 1rem; font-size: 0.88rem; border-top: 2px solid var(--accent);
     }
-
-    .footer-inner {
-      max-width: 1160px;
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 16px;
-    }
-
-    .footer-brand {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .footer-brand img {
-      width: 40px;
-      height: 40px;
-      object-fit: contain;
-      background: #FFFFFF;
-      padding: 2px;
-      border: 1px solid var(--border);
-    }
-
-    /* Modal Kamus Kilat */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(6, 18, 30, 0.65);
-      backdrop-filter: blur(4px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 2000;
-      padding: 20px;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal-box {
-      background: var(--bg-card);
-      border: 2px solid var(--cyan);
-      border-radius: 0;
-      max-width: 600px;
-      width: 100%;
-      max-height: 85vh;
-      overflow-y: auto;
-      padding: 24px;
-    }
-    .glossary-item { padding: 12px 0; border-bottom: 1px solid var(--border); }
-    .glossary-item:last-child { border-bottom: none; }
-    .glossary-item strong { color: var(--cyan-deep); display: block; margin-bottom: 4px; }
-    .glossary-item p { margin: 0; font-size: 0.88rem; color: var(--text-muted); line-height: 1.55; }
-
-    @media (max-width: 960px) {
-      .slb-brand { width: auto; min-width: 0; }
-      .slb-brand-text span { display: none; }
-      .section-band { padding: 40px 18px; }
-      .hero-content { padding: 48px 20px; }
-    }
+    @media (max-width: 820px) { .nav-links { display: none; } }
   </style>
 </head>
 <body>
 
-  <!-- ============================================================
-       HEADER 2-TINGKAT ALA SLB (TOP VIEW)
-  ============================================================ -->
-  <header class="slb-header">
-    <a href="#sec-beranda" class="slb-brand">
-      <img
-        src="logo-itb.png"
-        alt="Logo ITB"
-        onerror="this.onerror=null; this.src='https://upload.wikimedia.org/wikipedia/id/9/95/Logo_Institut_Teknologi_Bandung.png';"
-      />
-      <div class="slb-brand-text">
-        <strong>OSEANOGRAFI ITB</strong>
-        <span>Kajian OSPAN • Kelompok 5</span>
-      </div>
-    </a>
-
-    <div class="slb-nav-right">
-      <!-- Baris Atas (Biru Solid ala SLB) -->
-      <div class="slb-top-bar">
-        <div class="slb-top-left">
-          <a href="#sec-beranda" class="slb-top-link active-home">Beranda</a>
-          <button class="slb-top-link" onclick="toggleSidebar()" title="Buka / Tutup Sidebar Kiri">
-            <i data-lucide="panel-left" width="15" height="15"></i> Sidebar
-          </button>
-          <button class="slb-top-link" onclick="toggleModal(true)">
-            <i data-lucide="help-circle" width="15" height="15"></i> Kamus Kilat
-          </button>
-        </div>
-        <div class="slb-top-right">
-          <button class="slb-top-link" onclick="toggleTheme()" title="Ubah Mode Gelap / Terang">
-            <i data-lucide="moon" width="15" height="15"></i> <span id="theme-label">Dark Mode</span>
-          </button>
-          <a href="#sec-metode" class="slb-top-link" style="border-right: none;">
-            <i data-lucide="users" width="15" height="15"></i> Tim Kami
-          </a>
-        </div>
-      </div>
-
-      <!-- Baris Bawah (Submenu Smooth-Scroll) -->
-      <nav class="slb-sub-bar" aria-label="Submenu Bagian">
-        <a href="#sec-ringkasan" class="sub-link" style="--sec-color: var(--c-ringkasan);"><span class="dot-ind"></span>Ringkasan Eksekutif</a>
-        <a href="#sec-klaim" class="sub-link" style="--sec-color: var(--c-klaim);"><span class="dot-ind"></span>Cek Fakta 2019</a>
-        <a href="#sec-peta" class="sub-link" style="--sec-color: var(--c-peta);"><span class="dot-ind"></span>Peta Wilayah</a>
-        <a href="#sec-grafik" class="sub-link" style="--sec-color: var(--c-grafik);"><span class="dot-ind"></span>Bukti Grafik</a>
-        <a href="#sec-simulasi" class="sub-link" style="--sec-color: var(--c-simulasi);"><span class="dot-ind"></span>Simulasi</a>
-        <a href="#sec-prediksi" class="sub-link" style="--sec-color: var(--c-prediksi);"><span class="dot-ind"></span>Teori & Analisis B4</a>
-        <a href="#sec-h8" class="sub-link" style="--sec-color: var(--c-h8);"><span class="dot-ind"></span>Skenario H8</a>
-        <a href="#sec-metode" class="sub-link" style="--sec-color: var(--c-metode);"><span class="dot-ind"></span>Data & Tim</a>
-      </nav>
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <button class="btn-icon" onclick="toggleSidebar()">☰ Menu</button>
+      <div>Oseanografi FITB <span>ITB</span> — IOD 2019</div>
+    </div>
+    <nav class="nav-links">
+      <a href="#bagian-1">Ringkasan</a>
+      <a href="#bagian-2">Cek Fakta</a>
+      <a href="#bagian-3">Peta Spasial</a>
+      <a href="#bagian-4">Eksplorasi Data</a>
+      <a href="#bagian-5">Kalkulator Ekman</a>
+      <a href="#bagian-6">Gelombang Kelvin</a>
+      <a href="#bagian-8">Data & Tim</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="btn-icon" id="themeBtn" onclick="toggleTheme()">🌙 Gelap</button>
     </div>
   </header>
 
-  <!-- ============================================================
-       SIDEBAR KIRI TERPISAH (DEFAULT TERTUTUP)
-  ============================================================ -->
-  <aside class="side-nav" id="side-nav">
-    <div class="side-header">
-      <span class="side-title">Navigasi Halaman</span>
-      <button class="side-close-btn" onclick="toggleSidebar()" title="Tutup Sidebar">
-        <i data-lucide="x" width="14" height="14"></i>
-      </button>
-    </div>
-    <a href="#sec-beranda" class="side-link active" style="--sec-color: var(--cyan-deep);">
-      <i data-lucide="home" width="16" height="16"></i> 0. Halaman Utama
-    </a>
-    <a href="#sec-ringkasan" class="side-link" style="--sec-color: var(--c-ringkasan);">
-      <i data-lucide="file-text" width="16" height="16"></i> 1. Ringkasan Eksekutif
-    </a>
-    <a href="#sec-klaim" class="side-link" style="--sec-color: var(--c-klaim);">
-      <i data-lucide="shield-alert" width="16" height="16"></i> 2. Cek Fakta 2019
-    </a>
-    <a href="#sec-peta" class="side-link" style="--sec-color: var(--c-peta);">
-      <i data-lucide="map" width="16" height="16"></i> 3. Peta Wilayah
-    </a>
-    <a href="#sec-grafik" class="side-link" style="--sec-color: var(--c-grafik);">
-      <i data-lucide="activity" width="16" height="16"></i> 4. Bukti Grafik
-    </a>
-    <a href="#sec-simulasi" class="side-link" style="--sec-color: var(--c-simulasi);">
-      <i data-lucide="sliders" width="16" height="16"></i> 5. Simulasi Interaktif
-    </a>
-    <a href="#sec-prediksi" class="side-link" style="--sec-color: var(--c-prediksi);">
-      <i data-lucide="scale" width="16" height="16"></i> 6. Teori & Analisis B4
-    </a>
-    <a href="#sec-h8" class="side-link" style="--sec-color: var(--c-h8);">
-      <i data-lucide="zap" width="16" height="16"></i> 7. Skenario H8
-    </a>
-    <a href="#sec-metode" class="side-link" style="--sec-color: var(--c-metode);">
-      <i data-lucide="database" width="16" height="16"></i> 8. Data & Tim Kami
-    </a>
-
-    <div class="side-footer-box">
-      <strong>Oseanografi • FITB ITB</strong><br />
-      Domain: Padang–Bengkulu<br />
-      <span class="mono">99&deg;–103&deg; BT | 1&deg;–4&deg; LS</span>
-    </div>
+  <!-- Sidebar -->
+  <aside id="sidebar">
+    <h4>Navigasi Kajian</h4>
+    <a href="#bagian-1" onclick="toggleSidebar()">1. Ringkasan & KPI (D10, D3)</a>
+    <a href="#bagian-2" onclick="toggleSidebar()">2. Cek Fakta Upwelling (D4)</a>
+    <a href="#bagian-3" onclick="toggleSidebar()">3. Peta Spasial & Pasut (D3, D1)</a>
+    <a href="#bagian-4" onclick="toggleSidebar()">4. Grafik Interaktif (D1–D10)</a>
+    <a href="#bagian-5" onclick="toggleSidebar()">5. Kalkulator Ekman (D7)</a>
+    <a href="#bagian-6" onclick="toggleSidebar()">6. Fisika Gelombang Kelvin (D3)</a>
+    <a href="#bagian-7" onclick="toggleSidebar()">7. Implikasi Mitigasi</a>
+    <a href="#bagian-8" onclick="toggleSidebar()">8. Reproduksibilitas & Tim</a>
   </aside>
 
-  <!-- ============================================================
-       KONTEN UTAMA (SATU HALAMAN PANJANG)
-  ============================================================ -->
-  <div class="page-wrapper">
-
-    <!-- 0. HERO SECTION ALA SLB DENGAN VIDEO BACKGROUND LEBIH JELAS -->
-    <section id="sec-beranda" class="hero-section">
-      <video
-        class="hero-bg-media"
-        autoplay muted loop playsinline
-        poster="https://images.unsplash.com/photo-1505118380757-91f5f5632de0?auto=format&fit=crop&w=1920&q=80"
-      >
-        <source src="bg-ocean.mp4" type="video/mp4" />
-      </video>
-      <div class="hero-overlay"></div>
-
-      <div class="hero-content">
-        <div class="hero-pill-row">
-          <div class="itb-box-tag">
-            <img
-              src="logo-itb.png"
-              alt="Logo ITB"
-              onerror="this.onerror=null; this.src='https://upload.wikimedia.org/wikipedia/id/9/95/Logo_Institut_Teknologi_Bandung.png';"
-            />
-            <span>Institut Teknologi Bandung • FITB • Prodi Oseanografi</span>
-          </div>
-          <span class="hero-course-tag">Tugas Besar Oseanografi Pantai</span>
+  <!-- BAGIAN 1: HERO & KPI (D10 & D3) -->
+  <section id="bagian-1" class="hero">
+    <div class="inner">
+      <div class="sec-tag" style="color:#4DDDFF;">Kajian Oseanografi Pantai — Kelompok 5 FITB ITB</div>
+      <h1>Anomali Muka Laut &amp; Upwelling Pantai Barat Sumatra saat IOD Positif Ekstrem 2019</h1>
+      <p>
+        Pada September–November 2019, fenomena <strong>Indian Ocean Dipole (IOD) Positif</strong> memicu angin timuran kuat di Samudra Hindia. Dampaknya: muka laut di pesisir barat Sumatra turun drastis, air dingin dari laut dalam naik ke permukaan (<em>upwelling</em>), dan kesuburan perairan melonjak.
+      </p>
+      <div class="grid-3" style="margin-top:2rem;">
+        <div class="kpi-card">
+          <div class="kpi-lbl">Puncak Indeks DMI 2019 (D10)</div>
+          <div class="kpi-val" id="kpi-dmi">+2.15 °C</div>
+          <div class="kpi-lbl">Penanda puncak IOD Positif ekstrem</div>
         </div>
-
-        <h1 class="hero-headline">
-          Pantai Barat Sumatra: <span>Benarkah IOD Positif Menaikkan Muka Laut?</span>
-        </h1>
-        <p class="hero-lead">
-          Portal kajian oseanografi pantai terpadu <strong>Kelompok 5</strong> untuk menjawab pertanyaan operasional <strong>BPBD Sumatra Barat</strong>: berapa hari sebelumnya peringatan dini muka laut tinggi di Padang dapat diterbitkan, serta apakah fenomena IOD positif menambah atau justru mengurangi risikonya.
-        </p>
-
-        <div class="slb-cta-row">
-          <a href="#sec-ringkasan" class="btn-slb-primary">
-            Baca Ringkasan Eksekutif <i data-lucide="arrow-right" width="17" height="17"></i>
-          </a>
-          <a href="#sec-klaim" class="btn-slb-white">
-            Lihat Putusan 2019 <i data-lucide="shield-alert" width="17" height="17"></i>
-          </a>
+        <div class="kpi-card">
+          <div class="kpi-lbl">Penurunan SLA Pesisir Sumatra (D3)</div>
+          <div class="kpi-val" id="kpi-sla">-25.8 cm</div>
+          <div class="kpi-lbl">Anomali muka laut altimetri (SON 2019)</div>
         </div>
-
-        <div class="hero-team-strip">
-          <div class="label">Disusun Oleh Tim Peneliti Kelompok 5 — Oseanografi ITB</div>
-          <div class="team-chips">
-            <span class="team-chip">Salman Batubara</span>
-            <span class="team-chip">Yunus Maulana Aryeka</span>
-            <span class="team-chip">Syaiful Malik Saputra</span>
-            <span class="team-chip">M. Aqila Zulfa</span>
-          </div>
+        <div class="kpi-card">
+          <div class="kpi-lbl">Kecepatan Gelombang Kelvin (D3)</div>
+          <div class="kpi-val" id="kpi-celerity">~2.4 m/s</div>
+          <div class="kpi-lbl">Rambatan sinyal dari ekuator ke pantai</div>
         </div>
-      </div>
-    </section>
-
-    <!-- 1. RINGKASAN EKSEKUTIF (COLOR CODE: EMERALD) -->
-    <section id="sec-ringkasan" class="section-band" style="--sec-color: var(--c-ringkasan);">
-      <div class="section-inner">
-        <div class="sec-header">
-          <div class="sec-badge"><i data-lucide="file-text" width="14" height="14"></i> Bagian 1 • Ringkasan Eksekutif (&le; 300 Kata)</div>
-          <h2>Ringkasan Eksekutif untuk BPBD Sumatra Barat</h2>
-          <p>Intisari temuan kajian yang disusun secara ringkas, jernih, dan langsung dapat ditindaklanjuti oleh pemangku kepentingan maupun masyarakat umum.</p>
-        </div>
-
-        <div class="grid-4" style="margin-bottom: 24px;">
-          <div class="kpi-card" style="--sec-color: var(--c-klaim);">
-            <div class="kpi-label">Putusan Klaim IOD 2019</div>
-            <div class="kpi-val">SALAH</div>
-            <div class="kpi-sub">IOD positif justru menurunkan muka laut pantai barat Sumatra.</div>
-          </div>
-          <div class="kpi-card" style="--sec-color: var(--c-peta);">
-            <div class="kpi-label">Estimasi Lead Time BPBD</div>
-            <div class="kpi-val mono">~7–12 Hari</div>
-            <div class="kpi-sub">Jeda waktu rambatan sinyal dari ekuator ke Padang.</div>
-          </div>
-          <div class="kpi-card" style="--sec-color: var(--c-ringkasan);">
-            <div class="kpi-label">Risiko Banjir saat IOD+</div>
-            <div class="kpi-val">MENURUN</div>
-            <div class="kpi-sub">Air terdorong lepas pantai &amp; termoklin mendangkal.</div>
-          </div>
-          <div class="kpi-card" style="--sec-color: var(--c-simulasi);">
-            <div class="kpi-label">Wilayah Kajian</div>
-            <div class="kpi-val mono">1&deg;–4&deg; LS</div>
-            <div class="kpi-sub">Padang–Bengkulu (99&deg;–103&deg; BT) &amp; Ekuator Hindia.</div>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div class="card">
-            <h3 style="color: var(--c-ringkasan); font-weight: 600;">Rekomendasi untuk BPBD Sumatra Barat</h3>
-            <p style="line-height: 1.7; font-size: 0.94rem;">
-              Tinggi muka laut di pantai Padang tidak hanya dipengaruhi pasang surut harian atau angin lokal, melainkan juga oleh gelombang laut skala raksasa yang merambat dari tengah Samudra Hindia di sekitar khatulistiwa lalu menyusuri pantai barat Sumatra.
-            </p>
-            <p style="line-height: 1.7; font-size: 0.94rem;">
-              <strong>Apakah IOD positif (seperti 2019) menambah risiko banjir pesisir?</strong> Tidak—justru <strong>menguranginya</strong>. Saat IOD positif, angin timuran yang kencang mendorong air permukaan menjauh dari Sumatra sehingga muka laut di Padang dan Bengkulu menyusut lebih rendah dari normal dan suhu laut mendingin.
-            </p>
-            <p style="line-height: 1.7; font-size: 0.94rem; margin-bottom: 0;">
-              <strong>Kapan peringatan dini muka laut tinggi dapat diterbitkan?</strong> Lonjakan muka laut justru terjadi saat angin baratan menguat di ekuator (misalnya fase aktif MJO atau IOD negatif). Karena sinyalnya butuh waktu sekitar <strong>1 hingga 2 minggu</strong> untuk tiba di Padang, BPBD dapat memantau angin ekuator sebagai indikator peringatan dini.
-            </p>
-          </div>
-
-          <div class="card">
-            <h3 style="color: var(--c-ringkasan); font-weight: 600;">Panduan Singkat: Pahami dalam 30 Detik</h3>
-            <div style="display: grid; gap: 12px;">
-              <div style="background: var(--bg-subtle); border-left: 3px solid var(--c-ringkasan); padding: 12px 14px;">
-                <strong>1. IOD Positif:</strong> Angin meniup air hangat dari Sumatra menuju Afrika, sehingga air di sisi Sumatra menyusut dan mendingin.
-              </div>
-              <div style="background: var(--bg-subtle); border-left: 3px solid var(--c-peta); padding: 12px 14px;">
-                <strong>2. Gelombang Kelvin:</strong> Sinyal rambatan air skala ratusan km yang melaju di khatulistiwa lalu berbelok menyusuri pantai barat Sumatra.
-              </div>
-              <div style="background: var(--bg-subtle); border-left: 3px solid var(--c-simulasi); padding: 12px 14px;">
-                <strong>3. Upwelling:</strong> Air dingin dari lapisan dalam naik ke permukaan menggantikan air permukaan yang terdorong angin menjauhi pantai.
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 2. CEK FAKTA 2019 / UJI KLAIM (COLOR CODE: CORAL RED) -->
-    <section id="sec-klaim" class="section-band" style="--sec-color: var(--c-klaim);">
-      <div class="section-inner">
-        <div class="sec-header">
-          <div class="sec-badge"><i data-lucide="shield-alert" width="14" height="14"></i> Bagian 2 • Uji Klaim</div>
-          <h2>Cek Fakta Kejadian IOD Positif 2019</h2>
-          <p>Menguji klaim publik secara objektif menggunakan bukti data stasiun pasut, altimetri satelit, dan angin reanalisis.</p>
-        </div>
-
-        <div class="verdict-banner">
-          <div>
-            <div style="font-size: 0.76rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--c-klaim); margin-bottom: 4px;">Klaim yang Diuji</div>
-            <h3 style="margin: 0; font-size: 1.3rem; font-weight: 500;">"IOD positif 2019 menaikkan muka laut di pantai barat Sumatra."</h3>
-          </div>
-          <div class="verdict-stamp">PUTUSAN: SALAH</div>
-        </div>
-
-        <div class="grid-3">
-          <div class="card">
-            <h4 style="color: var(--c-klaim);">Bukti 1: Anomali SLA Negatif</h4>
-            <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6;">
-              Data stasiun pasut Padang–Bengkulu dan altimetri satelit pada puncak IOD 2019 merekam penurunan muka laut yang signifikan (anomali negatif).
-            </p>
-            <a href="#sec-grafik" class="jump-btn">Lihat Grafik SLA &rarr;</a>
-          </div>
-          <div class="card">
-            <h4 style="color: var(--c-klaim);">Bukti 2: Gelombang Kelvin Upwelling</h4>
-            <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6;">
-              Diagram Hovmöller membuktikan anomali negatif merambat dari ekuator Samudra Hindia akibat angin timuran menuju pesisir Sumatra.
-            </p>
-            <a href="#sec-grafik" class="jump-btn">Lihat Diagram Hovmöller &rarr;</a>
-          </div>
-          <div class="card">
-            <h4 style="color: var(--c-klaim);">Bukti 3: Transpor Ekman Lepas Pantai</h4>
-            <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6;">
-              Angin tenggara sejajar pantai Sumatra mendorong massa air menjauhi pantai, memicu upwelling, pendinginan SST, dan penyusutan muka laut.
-            </p>
-            <a href="#sec-peta" class="jump-btn">Lihat Peta Wilayah &rarr;</a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. PETA INTERAKTIF (COLOR CODE: OCEAN CYAN) -->
-    <section id="sec-peta" class="section-band" style="--sec-color: var(--c-peta);">
-      <div class="section-inner">
-        <div class="sec-header">
-          <div class="sec-badge"><i data-lucide="map" width="14" height="14"></i> Bagian 3 • Peta Interaktif</div>
-          <h2>Peta Wilayah Kajian &amp; Jalur Rambatan Sinyal</h2>
-          <p>Klik titik stasiun pasut (merah) atau kotak domain biru untuk melihat koordinat dan peran stasiun dalam analisis Kelompok 5.</p>
-        </div>
-
-        <div class="card">
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
-            <strong id="map-caption" style="font-size: 0.9rem; font-weight: 500; color: var(--text-muted);">
-              Mode: Puncak IOD Positif (Okt 2019) — Sinyal gelombang Kelvin upwelling merambat dari ekuator ke Padang–Bengkulu.
-            </strong>
-            <select id="map-period" class="map-select" onchange="updateMapInfo()">
-              <option value="2019">Puncak IOD Positif (Okt 2019)</option>
-              <option value="mjo">Fase Aktif MJO (Downwelling)</option>
-              <option value="normal">Kondisi Normal</option>
-            </select>
-          </div>
-          <div id="map"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4. BUKTI GRAFIK (COLOR CODE: VIOLET) -->
-    <section id="sec-grafik" class="section-band" style="--sec-color: var(--c-grafik);">
-      <div class="section-inner">
-        <div class="sec-header">
-          <div class="sec-badge"><i data-lucide="activity" width="14" height="14"></i> Bagian 4 • Stasiun &amp; Deret Waktu</div>
-          <h2>Bukti Grafik: SLA, Lag-Korelasi, Hovmöller &amp; Ekman</h2>
-          <p>Pilih tab grafik di bawah ini. Saat ini menampilkan <em>preview template</em> yang siap membaca berkas <code>data/*.csv</code> dan <code>data/*.json</code> hasil olahan Python tim.</p>
-        </div>
-
-        <div class="card">
-          <div class="subtab-bar">
-            <button class="subtab-btn active" onclick="renderChart('sla', this)">1. Deret Waktu SLA &amp; DMI</button>
-            <button class="subtab-btn" onclick="renderChart('lag', this)">2. Lag-Korelasi (Lead Time)</button>
-            <button class="subtab-btn" onclick="renderChart('hovmoller', this)">3. Diagram Hovmöller SLA</button>
-            <button class="subtab-btn" onclick="renderChart('ekman', this)">4. Indeks Upwelling Ekman 2019</button>
-          </div>
-          <div id="plotly-chart" style="width: 100%; height: 420px;"></div>
-          <div class="guide-box" id="chart-guide"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 5. SIMULASI BAGAIMANA JIKA (COLOR CODE: GOLD AMBER) -->
-    <section id="sec-simulasi" class="section-band" style="--sec-color: var(--c-simulasi);">
-      <div class="section-inner">
-        <div class="sec-header">
-          <div class="sec-badge"><i data-lucide="sliders" width="14" height="14"></i> Bagian 5 • Kalkulator "Bagaimana Jika"</div>
-          <h2>Simulasi Interaktif Gelombang Kelvin &amp; Radius Rossby</h2>
-          <p>Geser parameter di bawah atau klik skenario siap pakai untuk melihat perubahan <em>lead time</em> peringatan dini dan lebar sinyal pantai (<span class="math-inline"><i>R</i> = <i>c</i> / |<i>f</i>|</span>) secara langsung.</p>
-        </div>
-
-        <div class="card">
-          <div class="preset-row">
-            <button class="preset-btn" onclick="applyPreset(2.5, 2000, 1.0)">Preset: Padang (1&deg; LS)</button>
-            <button class="preset-btn" onclick="applyPreset(2.5, 2400, 4.0)">Preset: Bengkulu (4&deg; LS)</button>
-            <button class="preset-btn" onclick="applyPreset(2.8, 1800, 1.0)">Preset: Sinyal MJO Cepat</button>
-          </div>
-
-          <div class="calc-group">
-            <label>
-              <span>Kecepatan Fase Gelombang Kelvin Baroklinik (<i>c</i>)</span>
-              <span id="label-c" class="mono" style="color: var(--c-simulasi); font-weight: 600;">2.5 m/s</span>
-            </label>
-            <input type="range" id="slider-c" min="1.0" max="3.5" step="0.1" value="2.5" />
-          </div>
-
-          <div class="calc-group">
-            <label>
-              <span>Jarak Sumber Sinyal di Ekuator ke Pantai Padang (<i>L</i>)</span>
-              <span id="label-L" class="mono" style="color: var(--c-simulasi); font-weight: 600;">2000 km</span>
-            </label>
-            <input type="range" id="slider-L" min="500" max="4000" step="100" value="2000" />
-          </div>
-
-          <div class="calc-group">
-            <label>
-              <span>Lintang Pengamatan (<i>&phi;</i> LS) — Padang ~1&deg; LS, Bengkulu ~4&deg; LS</span>
-              <span id="label-lat" class="mono" style="color: var(--c-simulasi); font-weight: 600;">1.0&deg; LS</span>
-            </label>
-            <input type="range" id="slider-lat" min="0.5" max="10.0" step="0.5" value="1.0" />
-          </div>
-
-          <div class="grid-3" style="margin-top: 20px;">
-            <div class="kpi-card">
-              <div class="kpi-label">Estimasi Waktu Tempuh (Lead Time)</div>
-              <div class="kpi-val mono" id="out-time">-</div>
-              <div class="kpi-sub">Jendela waktu peringatan dini untuk BPBD.</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-label">Parameter Coriolis (|<i>f</i>|)</div>
-              <div class="kpi-val mono" id="out-f">-</div>
-              <div class="kpi-sub">Mengecil saat mendekati khatulistiwa.</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-label">Radius Deformasi Rossby (<i>R</i>)</div>
-              <div class="kpi-val mono" id="out-R">-</div>
-              <div class="kpi-sub">Lebar zona pengaruh sinyal di pantai.</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 6. PREDIKSI H3 VS HASIL & ANALISIS KUNCI B4 (COLOR CODE: DEEP TEAL) -->
-    <section id="sec-prediksi" class="section-band" style="--sec-color: var(--c-prediksi);">
-      <div class="section-inner">
-        <div class="sec-header">
-          <div class="sec-badge"><i data-lucide="scale" width="14" height="14"></i> Bagian 6 • Prediksi H3 vs Data &amp; Analisis Kunci (B4)</div>
-          <h2>Teori vs Kenyataan &amp; Mekanisme Fisis Utama</h2>
-          <p>Perbandingan antara hitungan prediksi teori awal (H3) dengan hasil data, ditambah pembahasan khusus termoklin dan Radius Rossby.</p>
-        </div>
-
-        <div class="card" style="margin-bottom: 20px; overflow-x: auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>Hitungan Wajib (B3)</th>
-                <th>Prediksi Teori (H3)</th>
-                <th>Hasil Olahan Data</th>
-                <th>Selisih &amp; Penjelasan</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>1. Kecepatan Fase Kelvin (Hovmöller)</strong></td>
-                <td class="mono">~2.4 – 2.8 m/s</td>
-                <td class="mono">Menunggu JSON</td>
-                <td>Diukur dari kemiringan rambatan SLA ekuator &rarr; pantai Sumatra.</td>
-              </tr>
-              <tr>
-                <td><strong>2. Lag-Korelasi Angin Ekuator–SLA Padang</strong></td>
-                <td class="mono">~8 – 12 hari</td>
-                <td class="mono">Menunggu JSON</td>
-                <td>Menjadi dasar ilmiah waktu peringatan dini BPBD.</td>
-              </tr>
-              <tr>
-                <td><strong>3. Radius Rossby (<i>R</i>) di 1&deg; LS vs 4&deg; LS</strong></td>
-                <td class="mono">~980 km vs ~245 km</td>
-                <td class="mono">Menunggu JSON</td>
-                <td>Nilai <i>R</i> di Padang (~1&deg; LS) sekitar 4 kali lebih lebar dari Bengkulu (~4&deg; LS).</td>
-              </tr>
-              <tr>
-                <td><strong>4. Indeks Upwelling Ekman 2019</strong></td>
-                <td class="mono">Transpor Lepas Pantai</td>
-                <td class="mono">Menunggu JSON</td>
-                <td>Komponen angin sejajar pantai memperkuat pendinginan lokal.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- ANALISIS KUNCI B4 (RUMUS RAPI) -->
-        <div class="grid-2">
-          <div class="card">
-            <h3 style="color: var(--c-prediksi); font-weight: 600;">Anomali Muka Laut &amp; Termoklin pada IOD Positif</h3>
-            <p style="font-size: 0.92rem; line-height: 1.7; color: var(--text-muted); margin-bottom: 0;">
-              Saat IOD positif, anomali angin timuran di ekuator membangkitkan <strong>gelombang Kelvin baroklinik <em>upwelling</em></strong>. Gelombang ini memiliki tanda berlawanan antara permukaan dan bawah laut: <strong>muka laut turun (SLA negatif)</strong> sementara <strong>kedalaman termoklin naik/mendangkal (anomali kedalaman termoklin negatif)</strong>. Pendangkalan termoklin inilah yang membawa air dingin kaya nutrien ke dekat permukaan pantai barat Sumatra.
-            </p>
-          </div>
-          <div class="card">
-            <h3 style="color: var(--c-prediksi); font-weight: 600;">Mengapa <i>R</i> Membesar Dekat Ekuator &amp; Akibatnya?</h3>
-            <p style="font-size: 0.92rem; line-height: 1.7; color: var(--text-muted); margin-bottom: 0;">
-              Karena <span class="math-inline"><i>R</i> = <i>c</i> / |<i>f</i>|</span> dan parameter Coriolis <span class="math-inline"><i>f</i> = 2&Omega; sin <i>&phi;</i></span> mendekati nol di sekitar khatulistiwa, nilai <span class="math-inline"><i>R</i></span> membesar drastis di Padang (1&deg; LS) dibanding Bengkulu (4&deg; LS). Akibatnya, <strong>lebar zona sinyal pantai di Padang jauh lebih menyebar ke arah laut lepas</strong>, sedangkan di Bengkulu hingga selatan Jawa sinyal gelombang Kelvin makin menyempit dan terjebak rapat di dekat garis pantai.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 7. SKENARIO TAMBAHAN H8 (COLOR CODE: ORANGE) -->
-    <section id="sec-h8" class="section-band" style="--sec-color: var(--c-h8);">
-      <div class="section-inner">
-        <div class="sec-header">
-          <div class="sec-badge"><i data-lucide="zap" width="14" height="14"></i> Bagian 7 • Skenario Tambahan (H8)</div>
-          <h2>Analisis Skenario Khusus Hari ke-8</h2>
-          <p>Menjawab skenario tambahan dari dosen menggunakan kerangka analisis dan data publik yang sama.</p>
-        </div>
-        <div class="card">
-          <p style="margin: 0; color: var(--text-muted); line-height: 1.65;">
-            <em>Ruang khusus ini siap diisi dengan hasil perhitungan kuantitatif dan grafik begitu Skenario Tambahan H8 untuk Kelompok 5 dibagikan.</em>
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- 8. METODE, DATA & TIM KAMI (COLOR CODE: CORPORATE BLUE) -->
-    <section id="sec-metode" class="section-band" style="--sec-color: var(--c-metode);">
-      <div class="section-inner">
-        <div class="sec-header">
-          <div class="sec-badge"><i data-lucide="database" width="14" height="14"></i> Bagian 8 • Metode, Data &amp; Tim Penyusun</div>
-          <h2>Sumber Data Publik, Reprodusibilitas &amp; Pembagian Kerja</h2>
-          <p>Seluruh angka dan grafik bersumber dari dataset publik yang diunduh dan diolah secara mandiri oleh tim Kelompok 5.</p>
-        </div>
-
-        <div class="card" style="margin-bottom: 24px; overflow-x: auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>Kode</th>
-                <th>Dataset</th>
-                <th>Sumber Resmi</th>
-                <th>Peran dalam Kajian</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><td class="mono"><strong>D1</strong></td><td>Muka laut stasiun pasut</td><td>BIG Ina Sea Level / UHSLC</td><td>Padang/Painan, Bengkulu, &amp; kontrol selatan Jawa</td></tr>
-              <tr><td class="mono"><strong>D3</strong></td><td>Anomali muka laut altimetri</td><td>CMEMS SEALEVEL_GLO_PHY_L4</td><td>Diagram Hovmöller &amp; peta SLA</td></tr>
-              <tr><td class="mono"><strong>D4</strong></td><td>Suhu permukaan laut (SST)</td><td>CMEMS OSTIA / NASA MUR</td><td>Deteksi pendinginan upwelling 2019</td></tr>
-              <tr><td class="mono"><strong>D5</strong></td><td>Klorofil-a</td><td>CMEMS / NASA OceanColor</td><td>Indikator respons biologis upwelling</td></tr>
-              <tr><td class="mono"><strong>D7</strong></td><td>Angin, tekanan, fluks panas</td><td>ERA5 (Copernicus CDS)</td><td>Angin zonal ekuator &amp; indeks Ekman</td></tr>
-              <tr><td class="mono"><strong>D10</strong></td><td>Indeks iklim</td><td>NOAA / BoM (DMI &amp; MJO RMM)</td><td>Identifikasi IOD positif 2019 &amp; MJO</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="grid-4">
-          <div class="kpi-card">
-            <div class="kpi-label">Anggota 1</div>
-            <div style="font-weight: 600; font-size: 1.05rem;">Salman Batubara</div>
-            <div class="kpi-sub">Pengembangan WebGIS, Dashboard &amp; Integrasi GitHub</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-label">Anggota 2</div>
-            <div style="font-weight: 600; font-size: 1.05rem;">Yunus Maulana Aryeka</div>
-            <div class="kpi-sub">Pengolahan Data &amp; Analisis Oseanografi</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-label">Anggota 3</div>
-            <div style="font-weight: 600; font-size: 1.05rem;">Syaiful Malik Saputra</div>
-            <div class="kpi-sub">Pengolahan Data &amp; Analisis Oseanografi</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-label">Anggota 4</div>
-            <div style="font-weight: 600; font-size: 1.05rem;">M. Aqila Zulfa</div>
-            <div class="kpi-sub">Pengolahan Data &amp; Analisis Oseanografi</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- FOOTER TRADEMARK ITB -->
-    <footer>
-      <div class="footer-inner">
-        <div class="footer-brand">
-          <img
-            src="logo-itb.png"
-            alt="Logo ITB"
-            onerror="this.onerror=null; this.src='https://upload.wikimedia.org/wikipedia/id/9/95/Logo_Institut_Teknologi_Bandung.png';"
-          />
-          <div style="font-size: 0.83rem; color: var(--text-muted); line-height: 1.5;">
-            <strong style="color: var(--text-main);">&copy; 2026 Institut Teknologi Bandung (ITB)</strong> — Fakultas Ilmu dan Teknologi Kebumian (FITB)<br />
-            Tugas Besar Oseanografi Pantai (OSPAN) • Kelompok 5: Salman Batubara, Yunus Maulana Aryeka, Syaiful Malik Saputra, M. Aqila Zulfa.
-          </div>
-        </div>
-        <div class="mono" style="font-size: 0.78rem; color: var(--text-muted); text-align: right;">
-          Reprodusibel • Data Publik<br />
-          GitHub Pages • FITB ITB
-        </div>
-      </div>
-    </footer>
-  </div>
-
-  <!-- MODAL KAMUS KILAT -->
-  <div class="modal-backdrop" id="glossary-modal" onclick="if(event.target === this) toggleModal(false)">
-    <div class="modal-box">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-        <h3 style="margin:0; color: var(--cyan-deep); font-weight: 600;">Kamus Kilat Oseanografi</h3>
-        <button onclick="toggleModal(false)" style="padding:6px 14px; border-radius:0; border:1px solid var(--border); background:var(--bg-subtle); color:var(--text-main); cursor:pointer; font-weight:600;">Tutup</button>
-      </div>
-      <div class="glossary-item">
-        <strong>IOD (Indian Ocean Dipole)</strong>
-        <p>Perbedaan suhu laut antara Samudra Hindia barat dan timur. Saat IOD Positif, perairan barat Sumatra lebih dingin dan muka laut menyusut.</p>
-      </div>
-      <div class="glossary-item">
-        <strong>SLA (Sea Level Anomaly)</strong>
-        <p>Selisih tinggi muka laut terhadap rata-rata normalnya. Negatif (-) berarti air laut lebih rendah dari normal.</p>
-      </div>
-      <div class="glossary-item">
-        <strong>Gelombang Kelvin</strong>
-        <p>Gelombang skala ratusan km yang merambat ke timur di khatulistiwa lalu menyusuri pantai barat Sumatra.</p>
-      </div>
-      <div class="glossary-item">
-        <strong>Termoklin &amp; Upwelling</strong>
-        <p>Termoklin adalah batas lapisan air hangat di atas dan air dingin di bawah. Saat upwelling, termoklin naik (mendangkal) membawa air dingin ke permukaan.</p>
-      </div>
-      <div class="glossary-item">
-        <strong>Radius Deformasi Rossby (<i>R</i>)</strong>
-        <p>Ukuran lebar pengaruh sinyal gelombang pantai ke arah laut lepas. Semakin dekat ekuator, nilainya semakin besar.</p>
       </div>
     </div>
+  </section>
+
+  <!-- BAGIAN 2: CEK FAKTA (D4 di Bukti 3) -->
+  <section id="bagian-2">
+    <div class="sec-tag">Bagian 2 — Ringkasan Awam &amp; Cek Fakta</div>
+    <h2>3 Bukti Nyata Upwelling di Pantai Barat Sumatra</h2>
+    <p class="lead">Bagaimana kita tahu bahwa penurunan muka laut 2019 bukan sekadar pasang surut biasa, melainkan fenomena iklim berskala samudra?</p>
+    <div class="grid-3">
+      <div class="card">
+        <h3>Bukti 1: Angin Mendorong Air Menjauh</h3>
+        <p>Angin timuran ekuator dan angin sejajar pantai (ERA5) mendorong massa air permukaan menjauh dari pesisir barat Sumatra menuju laut lepas melalui mekanisme transpor Ekman.</p>
+      </div>
+      <div class="card">
+        <h3>Bukti 2: Muka Laut Turun di Stasiun Pasut</h3>
+        <p>Sensor pasut di Padang, Bengkulu, dan Cilacap merekam penurunan tinggi muka air laut secara konsisten seiring puncak IOD Positif 2019.</p>
+      </div>
+      <div class="card">
+        <h3>Bukti 3: Air Laut Mendadak Dingin (D4)</h3>
+        <p id="bukti-sst-text">Data suhu permukaan laut (SST) menunjukkan pendinginan tajam di pesisir Sumatra pada SON 2019 karena air dingin dari lapisan dalam naik menggantikan air permukaan yang terdorong keluar.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAGIAN 3: PETA SPASIAL (D3 GeoJSON + D1 Popup) -->
+  <div class="alt-bg">
+    <section id="bagian-3" class="inner">
+      <div class="sec-tag">Bagian 3 — Visualisasi Spasial</div>
+      <h2>Peta Anomali Muka Laut (SON 2019) &amp; Stasiun Pasut</h2>
+      <p class="lead">Titik berwarna menampilkan grid anomali SLA altimetri CMEMS (<strong>D3</strong>) pada September–November 2019. Klik penanda stasiun pasut (<strong>D1</strong>) di Padang, Bengkulu, dan Cilacap untuk melihat bukti lapangan.</p>
+      <div id="map"></div>
+    </section>
   </div>
 
+  <!-- BAGIAN 4: EKSPLORASI DATA INTERAKTIF (5 Subtab) -->
+  <section id="bagian-4">
+    <div class="sec-tag">Bagian 4 — Eksplorasi Data Multi-Sensor</div>
+    <h2>Analisis Deret Waktu, Lag-Korelasi, Hovmöller, Ekman, &amp; Upwelling</h2>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="openTab(event, 'tab1')">1. Deret Waktu (D1 &amp; D10)</button>
+      <button class="tab-btn" onclick="openTab(event, 'tab2')">2. Lag-Korelasi (D1, D3, D7)</button>
+      <button class="tab-btn" onclick="openTab(event, 'tab3')">3. Hovmöller SLA (D3)</button>
+      <button class="tab-btn" onclick="openTab(event, 'tab4')">4. Indeks Ekman 2019 (D7)</button>
+      <button class="tab-btn" onclick="openTab(event, 'tab5')">5. Dampak Upwelling: SST &amp; Klorofil (D4 &amp; D5)</button>
+    </div>
+
+    <div id="tab1" class="tab-panel active">
+      <p class="lead">Perbandingan tinggi muka laut stasiun Padang (<strong>D1</strong>) dengan indeks iklim DMI (<strong>D10</strong>) sebagai penanda waktu puncak IOD Positif 2019.</p>
+      <div id="chart-tab1" class="chart-box"></div>
+    </div>
+    <div id="tab2" class="tab-panel">
+      <p class="lead">Korelasi silang (*lag-correlation*) antara angin ekuator (<strong>D7</strong>) dan respons muka laut (<strong>D3/D1</strong>) sebagai dasar *lead time* peringatan dini BPBD.</p>
+      <div id="chart-tab2" class="chart-box"></div>
+    </div>
+    <div id="tab3" class="tab-panel">
+      <p class="lead">Diagram Hovmöller anomali SLA (<strong>D3</strong>) sepanjang jalur rambatan gelombang Kelvin dari ekuator Samudra Hindia hingga menabrak pantai barat Sumatra.</p>
+      <div id="chart-tab3" class="chart-box"></div>
+    </div>
+    <div id="tab4" class="tab-panel">
+      <p class="lead">Perbandingan komponen angin/indeks Ekman tahun 2019 terhadap klimatologi (<strong>D7</strong>) sebagai mesin pendorong *upwelling*.</p>
+      <div id="chart-tab4" class="chart-box"></div>
+    </div>
+    <div id="tab5" class="tab-panel">
+      <p class="lead">Grafik dua sumbu yang menggabungkan Suhu Permukaan Laut (<strong>D4</strong>) dan Klorofil-a (<strong>D5</strong>): saat SST turun tajam, konsentrasi klorofil justru melonjak.</p>
+      <div id="chart-tab5" class="chart-box"></div>
+    </div>
+  </section>
+
+  <!-- BAGIAN 5: KALKULATOR EKMAN (Nilai Bawaan D7) -->
+  <div class="alt-bg">
+    <section id="bagian-5" class="inner">
+      <div class="sec-tag">Bagian 5 — Simulasi Interaktif</div>
+      <h2>Kalkulator Transpor Ekman Pesisir</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Parameter Input (Default dari ERA5 — D7)</h3>
+          <label>Kecepatan Angin Sejajar Pantai, U (m/s):</label>
+          <input type="number" id="calc-u" class="calc-input" value="7.5" step="0.1" oninput="hitungEkman()" />
+          <label>Lintang Lokasi, φ (°LS, masukkan nilai negatif):</label>
+          <input type="number" id="calc-lat" class="calc-input" value="-1.0" step="0.5" oninput="hitungEkman()" />
+          <label>Koefisien Drag (C<sub>d</sub>):</label>
+          <input type="number" id="calc-cd" class="calc-input" value="0.0013" step="0.0001" oninput="hitungEkman()" />
+        </div>
+        <div class="card">
+          <h3>Hasil Perhitungan</h3>
+          <div class="formula-box">
+            τ = ρ<sub>air</sub> · C<sub>d</sub> · U² &nbsp;|&nbsp; M<sub>E</sub> = τ / (ρ<sub>sea</sub> · f)
+          </div>
+          <p>Tegangan Angin (τ): <strong id="res-tau">-</strong> N/m²</p>
+          <p>Parameter Coriolis (f): <strong id="res-f">-</strong> s⁻¹</p>
+          <p>Transpor Ekman (M<sub>E</sub>): <strong id="res-me" style="color:var(--accent-dark); font-size:1.3rem;">-</strong> m²/s</p>
+          <p id="res-note" style="font-size:0.9rem; color:var(--muted);"></p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- BAGIAN 6: FISIKA GELOMBANG KELVIN (D3) -->
+  <section id="bagian-6">
+    <div class="sec-tag">Bagian 6 — Dinamika Gelombang Laut</div>
+    <h2>Kecepatan Fase Gelombang Kelvin &amp; Skala Rossby (D3)</h2>
+    <div class="grid-3" id="kelvin-cards">
+      <div class="card">
+        <h3>Kecepatan Fase (c)</h3>
+        <div class="kpi-val" style="color:var(--accent-dark);" id="val-c">2.4 m/s</div>
+        <p>Kecepatan rambat gelombang Kelvin baroklinik mode-1 dari ekuator menuju pesisir Sumatra.</p>
+      </div>
+      <div class="card">
+        <h3>Radius Deformasi Rossby</h3>
+        <div class="kpi-val" style="color:var(--accent-dark);" id="val-rossby">~150 km</div>
+        <p>Lebar zona pesisir tempat energi gelombang Kelvin terperangkap di sepanjang pantai barat Sumatra.</p>
+      </div>
+      <div class="card">
+        <h3>Perbandingan Cross-Shore</h3>
+        <div class="kpi-val" style="color:var(--accent-dark);" id="val-cross">1°LS vs 4°LS</div>
+        <p>Sinyal penurunan muka laut paling kuat berada dekat pantai dan meluruh ke arah laut lepas.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAGIAN 7: IMPLIKASI MITIGASI -->
+  <div class="alt-bg">
+    <section id="bagian-7" class="inner">
+      <div class="sec-tag">Bagian 7 — Implikasi Praktis</div>
+      <h2>Manfaat Pemantauan bagi Pesisir &amp; Perikanan</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Peringatan Dini &amp; Navigasi Pelabuhan</h3>
+          <p>Jeda waktu (<em>lead time</em>) antara penguatan angin ekuator dan turunnya muka laut di Padang memungkinkan otoritas pelabuhan dan BPBD mengantisipasi perubahan kedalaman alur pelayaran serta anomali pasang surut.</p>
+        </div>
+        <div class="card">
+          <h3>Zona Potensi Perikanan (Fishing Ground)</h3>
+          <p>Lonjakan klorofil-a (<strong>D5</strong>) yang mengikuti pendinginan SST (<strong>D4</strong>) menjadi indikator langsung meningkatnya produktivitas primer yang menarik ikan pelagis di perairan barat Sumatra.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- BAGIAN 8: DATA, REPRODUKSIBILITAS & TIM -->
+  <section id="bagian-8">
+    <div class="sec-tag">Bagian 8 — Reproduksibilitas &amp; Tim Kami</div>
+    <h2>Skrip Olah Data &amp; Tim Penyusun</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Skrip Analisis (Folder <code>scripts/</code>)</h3>
+        <p>Seluruh proses pengolahan data dan kontrol kualitas (QC) tersedia terbuka di repositori GitHub:</p>
+        <div class="script-list">
+          <a href="https://github.com/salmanos129/dashboard-ospan-kel5/blob/main/scripts/analisis_d1_pasut.py" target="_blank">analisis_d1_pasut.py</a>
+          <a href="https://github.com/salmanos129/dashboard-ospan-kel5/blob/main/scripts/script_d3.py" target="_blank">script_d3.py</a>
+          <a href="https://github.com/salmanos129/dashboard-ospan-kel5/blob/main/scripts/D4.ipynb" target="_blank">D4.ipynb</a>
+          <a href="https://github.com/salmanos129/dashboard-ospan-kel5/blob/main/scripts/D5.ipynb" target="_blank">D5.ipynb</a>
+          <a href="https://github.com/salmanos129/dashboard-ospan-kel5/blob/main/scripts/script_d7.py" target="_blank">script_d7.py</a>
+          <a href="https://github.com/salmanos129/dashboard-ospan-kel5/blob/main/scripts/analisis_d10_iklim.py" target="_blank">analisis_d10_iklim.py</a>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Tim Penyusun — Oseanografi FITB ITB</h3>
+        <ul style="padding-left:1.2rem; margin:0.5rem 0;">
+          <li><strong>Salman Batubara</strong></li>
+          <li><strong>Yunus Maulana Aryeka</strong></li>
+          <li><strong>Syaiful Malik Saputra</strong></li>
+          <li><strong>M. Aqila Zulfa</strong></li>
+        </ul>
+        <p style="font-size:0.88rem; color:var(--muted); margin-top:0.8rem;">
+          Program Studi Oseanografi, Fakultas Ilmu dan Teknologi Kebumian (FITB), Institut Teknologi Bandung.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Dashboard Kajian Oseanografi Pantai — Kelompok 5 FITB ITB &copy; 2026 | Data: CMEMS, ERA5, NOAA/JMA, Stasiun Pasut
+  </footer>
+
   <script>
-    lucide.createIcons();
-
-    // === 1. TOGGLE SIDEBAR (DEFAULT TERTUTUP) ===
-    function toggleSidebar() {
-      document.body.classList.toggle('sidebar-open');
-      setTimeout(() => {
-        if (map) map.invalidateSize();
-        Plotly.Plots.resize('plotly-chart');
-      }, 280);
-    }
-
-    // === 2. TOGGLE DARK / LIGHT MODE ===
+    // UI Controls
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
     function toggleTheme() {
       const html = document.documentElement;
       const isDark = html.getAttribute('data-theme') === 'dark';
       html.setAttribute('data-theme', isDark ? 'light' : 'dark');
-      document.getElementById('theme-label').textContent = isDark ? 'Dark Mode' : 'Light Mode';
-      renderChart(currentChartType);
+      document.getElementById('themeBtn').textContent = isDark ? '🌙 Gelap' : '☀️ Terang';
+      window.dispatchEvent(new Event('resize'));
+    }
+    function openTab(evt, id) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      evt.currentTarget.classList.add('active');
+      setTimeout(() => window.dispatchEvent(new Event('resize')), 100);
     }
 
-    // === 3. MODAL KAMUS KILAT ===
-    function toggleModal(show) {
-      document.getElementById('glossary-modal').classList.toggle('open', show);
-    }
-
-    // === 4. SCROLL-SPY ===
-    const sections = document.querySelectorAll('section[id]');
-    const sideLinks = document.querySelectorAll('.side-link');
-    const subLinks = document.querySelectorAll('.sub-link');
-
-    window.addEventListener('scroll', () => {
-      let current = 'sec-beranda';
-      sections.forEach(sec => {
-        const top = sec.offsetTop - 160;
-        if (window.scrollY >= top) current = sec.id;
+    // Helper: Parse CSV ringan
+    function parseCSV(text) {
+      const lines = text.trim().split(/\r?\n/);
+      const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+      return lines.slice(1).map(line => {
+        const vals = line.split(',');
+        const obj = {};
+        headers.forEach((h, i) => {
+          const v = vals[i] ? vals[i].trim().replace(/^"|"$/g, '') : '';
+          obj[h] = isNaN(v) || v === '' ? v : parseFloat(v);
+        });
+        return obj;
       });
-      sideLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + current));
-      subLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + current));
-    });
-
-    // === 5. PETA INTERAKTIF LEAFLET ===
-    const map = L.map('map').setView([-2.8, 101.5], 6);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors'
-    }).addTo(map);
-
-    L.rectangle([[-1.0, 99.0], [-4.0, 103.0]], {
-      color: '#0284C7', fillColor: '#4DDDFF', weight: 2, fillOpacity: 0.22
-    }).addTo(map).bindPopup('<b>Domain Kajian Kelompok 5</b><br>Padang–Bengkulu (99°–103° BT; 1°–4° LS)');
-
-    L.polyline([[0, 90], [0, 98.5], [-1.0, 100.1], [-3.9, 102.1], [-6.5, 105.0], [-7.8, 109.0]], {
-      color: '#D97706', weight: 3, dashArray: '8, 8'
-    }).addTo(map).bindPopup('<b>Jalur Rambatan Gelombang Kelvin</b><br>Ekuator Samudra Hindia &rarr; Pantai Barat Sumatra &rarr; Selatan Jawa.');
-
-    [
-      { nama: 'Padang (Teluk Bayur)', lat: -1.00, lon: 100.37, ket: 'Stasiun Utama (~1° LS)' },
-      { nama: 'Bengkulu (Pulau Baai)', lat: -3.90, lon: 102.30, ket: 'Stasiun Selatan Domain (~4° LS)' },
-      { nama: 'Cilacap (Selatan Jawa)', lat: -7.75, lon: 109.02, ket: 'Stasiun Kontrol Rambatan' }
-    ].forEach(st => {
-      L.circleMarker([st.lat, st.lon], {
-        radius: 8, fillColor: '#E11D48', color: '#FFFFFF', weight: 2, fillOpacity: 0.95
-      }).addTo(map).bindPopup(`<b>${st.nama}</b><br>${st.ket}<br><span class="mono">${st.lat}°, ${st.lon}°</span>`);
-    });
-
-    function updateMapInfo() {
-      const val = document.getElementById('map-period').value;
-      const cap = document.getElementById('map-caption');
-      if (val === '2019') cap.textContent = 'Mode: Puncak IOD Positif (Okt 2019) — Gelombang Kelvin upwelling menurunkan muka laut Padang–Bengkulu.';
-      else if (val === 'mjo') cap.textContent = 'Mode: Fase Aktif MJO — Angin baratan ekuator mengirim sinyal downwelling yang menaikkan muka laut 1–2 minggu kemudian.';
-      else cap.textContent = 'Mode: Kondisi Normal — Klik titik merah untuk detail koordinat stasiun pasut.';
     }
 
-    // === 6. GRAFIK PLOTLY ===
-    let currentChartType = 'sla';
+    // Helper: Fetch aman
+    async function loadJSON(path) {
+      try { const r = await fetch(path); return r.ok ? await r.json() : null; }
+      catch { return null; }
+    }
+    async function loadCSV(path) {
+      try { const r = await fetch(path); return r.ok ? parseCSV(await r.text()) : null; }
+      catch { return null; }
+    }
 
-    function renderChart(type, btn) {
-      currentChartType = type;
-      if (btn) {
-        document.querySelectorAll('.subtab-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
+    // Kalkulator Ekman (Bagian 5)
+    function hitungEkman() {
+      const u = parseFloat(document.getElementById('calc-u').value) || 0;
+      const lat = parseFloat(document.getElementById('calc-lat').value) || -1;
+      const cd = parseFloat(document.getElementById('calc-cd').value) || 0.0013;
+      const rhoAir = 1.225, rhoSea = 1025, omega = 7.2921e-5;
+      const tau = rhoAir * cd * u * Math.abs(u);
+      const f = 2 * omega * Math.sin(lat * Math.PI / 180);
+      const me = f !== 0 ? tau / (rhoSea * f) : 0;
+      document.getElementById('res-tau').textContent = tau.toFixed(4);
+      document.getElementById('res-f').textContent = f.toExponential(2);
+      document.getElementById('res-me').textContent = me.toFixed(2);
+      document.getElementById('res-note').textContent =
+        me < 0 ? 'Arah transpor Ekman menjauh dari pantai (offshore) → memicu upwelling.'
+               : 'Arah transpor Ekman menuju pantai (onshore) → memicu downwelling.';
+    }
+    hitungEkman();
+
+    // Inisialisasi Semua Data & Grafik
+    async function initDashboard() {
+      const [
+        kpis, kelvin, geojson, d1, d10, lagData, hovData, d4, d5, d7Month
+      ] = await Promise.all([
+        loadJSON('./data/d3_web_kpis.json'),
+        loadJSON('./data/d3_kelvin_speed_and_rossby.json'),
+        loadJSON('./data/d3_map_sla_composites.geojson'),
+        loadJSON('./data/data_d1_muka_laut_stasiun.json'),
+        loadJSON('./data/data_d10_indeks_iklim.json'),
+        loadJSON('./data/d3_d7_lag_correlation.json'),
+        loadJSON('./data/d3_hovmoller_kelvin_track.json'),
+        loadCSV('./data/D4_SST_timeseries_monthly.csv'),
+        loadCSV('./data/D5_CHL_timeseries_monthly.csv'),
+        loadCSV('./data/D7_monthly_clim_vs_2019.csv')
+      ]);
+
+      // 1. Update KPI & Bagian 6 (D3 & D10)
+      if (kpis) {
+        const slaMin = kpis.sla_min_2019_cm ?? kpis.min_sla_2019 ?? kpis.sumatra_sla_son2019;
+        if (slaMin !== undefined) document.getElementById('kpi-sla').textContent = `${Number(slaMin).toFixed(1)} cm`;
+      }
+      if (kelvin) {
+        const cVal = kelvin.c_obs_ms ?? kelvin.phase_speed_ms ?? kelvin.c_ms ?? 2.4;
+        const rVal = kelvin.rossby_radius_km ?? kelvin.Ld_km ?? 150;
+        document.getElementById('kpi-celerity').textContent = `${Number(cVal).toFixed(2)} m/s`;
+        document.getElementById('val-c').textContent = `${Number(cVal).toFixed(2)} m/s`;
+        document.getElementById('val-rossby').textContent = `${Number(rVal).toFixed(0)} km`;
       }
 
-      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-      const fontColor = isDark ? '#E2E8F0' : '#0B2545';
-      const gridColor = isDark ? '#1B3652' : '#E2EEF5';
+      // 2. Peta Leaflet (Bagian 3: D3 GeoJSON + D1 Stasiun)
+      const map = L.map('map').setView([-3.0, 95.0], 5);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap &copy; CARTO'
+      }).addTo(map);
 
-      let data = [];
-      let layout = {
-        paper_bgcolor: 'rgba(0,0,0,0)',
-        plot_bgcolor: 'rgba(0,0,0,0)',
-        font: { family: 'IBM Plex Sans, sans-serif', color: fontColor },
-        margin: { t: 42, r: 50, b: 48, l: 58 },
-        xaxis: { gridcolor: gridColor },
-        yaxis: { gridcolor: gridColor }
-      };
-
-      const guide = document.getElementById('chart-guide');
-
-      if (type === 'sla') {
-        const bulan = ['Jan 19','Mar 19','Mei 19','Jul 19','Sep 19','Okt 19','Nov 19','Des 19'];
-        data = [
-          { x: bulan, y: [4, 2, -3, -10, -22, -28, -24, -12], name: 'SLA Padang (cm)', type: 'scatter', mode: 'lines+markers', line: { color: '#4DDDFF', width: 3 } },
-          { x: bulan, y: [0.2, 0.4, 0.7, 1.1, 1.8, 2.1, 1.9, 0.9], name: 'Indeks DMI (°C)', yaxis: 'y2', type: 'scatter', mode: 'lines+markers', line: { color: '#D97706', width: 2.5, dash: 'dot' } }
-        ];
-        layout.title = 'Template: SLA Padang vs Indeks DMI (IOD Positif 2019)';
-        layout.yaxis.title = 'SLA (cm)';
-        layout.yaxis2 = { title: 'DMI (°C)', overlaying: 'y', side: 'right', gridcolor: 'transparent' };
-        guide.innerHTML = '<strong>Cara Membaca:</strong> Saat indeks DMI (emas) melonjak tinggi pada IOD Positif 2019, muka laut Padang (biru) justru jatuh jauh di bawah nol.';
-      } else if (type === 'lag') {
-        const lag = [-10,-5,0,3,6,9,11,14,18,22,26];
-        const corr = [0.1,0.18,0.32,0.48,0.62,0.74,0.78,0.69,0.52,0.35,0.2];
-        data = [{ x: lag, y: corr, type: 'bar', marker: { color: lag.map(l => l === 11 ? '#E11D48' : '#7C3AED') }, name: 'Korelasi (r)' }];
-        layout.title = 'Template: Lag-Korelasi Angin Zonal Ekuator vs SLA Padang';
-        layout.xaxis.title = 'Lag (Hari)';
-        layout.yaxis.title = 'Koefisien Korelasi (r)';
-        guide.innerHTML = '<strong>Cara Membaca:</strong> Batang tertinggi (merah) menunjukkan jeda hari terkuat antara perubahan angin di ekuator dan respons muka laut di Padang (dasar <em>lead time</em> BPBD).';
-      } else if (type === 'hovmoller') {
-        data = [{
-          z: [[-2,-4,-8,-12,-15], [-5,-10,-16,-20,-22], [-10,-16,-24,-28,-25], [-4,-8,-14,-18,-20]],
-          x: ['Ekuator 85°BT','Ekuator 90°BT','Ekuator 95°BT','Padang (1°LS)','Bengkulu (4°LS)'],
-          y: ['Agu 2019','Sep 2019','Okt 2019','Nov 2019'],
-          type: 'heatmap', colorscale: 'RdBu'
-        }];
-        layout.title = 'Template: Diagram Hovmöller SLA (Ekuator → Sumatra)';
-        guide.innerHTML = '<strong>Cara Membaca:</strong> Pola warna biru yang miring dari kiri-bawah ke kanan-atas menandakan rambatan sinyal penurunan muka laut; kemiringannya menunjukkan kecepatan fase gelombang Kelvin.';
-      } else {
-        const bulan = ['Jan 19','Mar 19','Mei 19','Jul 19','Sep 19','Okt 19','Nov 19','Des 19'];
-        data = [{ x: bulan, y: [0.2, 0.1, -0.4, -1.1, -1.9, -2.3, -1.6, -0.5], type: 'bar', marker: { color: '#10B981' }, name: 'Transpor Ekman Lepas Pantai (m²/s)' }];
-        layout.title = 'Template: Indeks Upwelling Ekman Pantai Barat Sumatra (2019)';
-        layout.yaxis.title = 'Transpor Ekman (m²/s)';
-        guide.innerHTML = '<strong>Cara Membaca:</strong> Nilai negatif kuat pada Juli–November 2019 menunjukkan angin tenggara sejajar pantai mendorong massa air menjauhi pantai (upwelling lokal).';
+      if (geojson && geojson.features) {
+        L.geoJSON(geojson, {
+          pointToLayer: (feat, latlng) => {
+            const v = feat.properties.sla_anom19 ?? 0;
+            const color = v < -15 ? '#08306b' : v < -5 ? '#2171b5' : v < 5 ? '#f7fbff' : v < 15 ? '#fc8d59' : '#b30000';
+            return L.circleMarker(latlng, { radius: 5, fillColor: color, color: '#333', weight: 0.3, fillOpacity: 0.78 });
+          },
+          onEachFeature: (feat, layer) => {
+            const p = feat.properties;
+            layer.bindPopup(`<b>Anomali SLA SON 2019:</b> ${p.sla_anom19} cm<br>SLA 2019: ${p.sla_2019} cm<br>Klimatologi: ${p.sla_clim} cm`);
+          }
+        }).addTo(map);
       }
 
-      Plotly.newPlot('plotly-chart', data, layout, { responsive: true });
+      const stasiun = [
+        { name: 'Stasiun Pasut Padang (D1)', lat: -0.95, lon: 100.35, note: 'Penurunan muka laut signifikan saat puncak IOD Positif 2019.' },
+        { name: 'Stasiun Pasut Bengkulu (D1)', lat: -3.79, lon: 102.26, note: 'Merekam anomali negatif muka laut konsisten dengan altimetri.' },
+        { name: 'Stasiun Pasut Cilacap (D1)', lat: -7.73, lon: 109.01, note: 'Terdampak rambatan gelombang Kelvin pesisir hingga selatan Jawa.' }
+      ];
+      stasiun.forEach(s => {
+        L.marker([s.lat, s.lon]).addTo(map).bindPopup(`<b>${s.name}</b><br>${s.note}`);
+      });
+
+      // 3. Subtab 1: Deret Waktu D1 & D10
+      const traceD1 = { x: [], y: [], name: 'Muka Laut Padang (D1)', type: 'scatter', line: { color: '#0099CC', width: 2 } };
+      const traceD10 = { x: [], y: [], name: 'Indeks DMI (D10)', yaxis: 'y2', type: 'scatter', line: { color: '#EF4444', width: 2, dash: 'dot' } };
+      if (d1) {
+        const arr = Array.isArray(d1) ? d1 : (d1.padang || d1.data || Object.values(d1)[0] || []);
+        if (Array.isArray(arr)) {
+          arr.forEach(r => {
+            const t = r.date || r.time || r.tanggal || r.bulan;
+            const v = r.sla ?? r.muka_laut ?? r.padang ?? r.value;
+            if (t !== undefined && v !== undefined) { traceD1.x.push(t); traceD1.y.push(v); }
+          });
+        }
+      }
+      if (d10) {
+        const arr = Array.isArray(d10) ? d10 : (d10.dmi || d10.data || Object.values(d10)[0] || []);
+        if (Array.isArray(arr)) {
+          arr.forEach(r => {
+            const t = r.date || r.time || r.tanggal || r.bulan;
+            const v = r.dmi ?? r.DMI ?? r.value;
+            if (t !== undefined && v !== undefined) { traceD10.x.push(t); traceD10.y.push(v); }
+          });
+        }
+      }
+      Plotly.newPlot('chart-tab1', [traceD1, traceD10], {
+        margin: { t: 30, r: 60, l: 60, b: 50 },
+        yaxis: { title: 'Muka Laut / SLA (cm)' },
+        yaxis2: { title: 'Indeks DMI (°C)', overlaying: 'y', side: 'right' },
+        legend: { orientation: 'h', y: 1.12 }
+      }, { responsive: true });
+
+      // 4. Subtab 2: Lag-Korelasi (D3 & D7)
+      if (lagData) {
+        const lags = lagData.lags || lagData.lag_days || (Array.isArray(lagData) ? lagData.map(d => d.lag) : []);
+        const corr = lagData.correlation || lagData.r || (Array.isArray(lagData) ? lagData.map(d => d.r ?? d.corr) : []);
+        Plotly.newPlot('chart-tab2', [{
+          x: lags, y: corr, type: 'scatter', mode: 'lines+markers',
+          line: { color: '#0099CC', width: 2.5 }, name: 'Korelasi Silang (r)'
+        }], {
+          margin: { t: 30, r: 30, l: 60, b: 50 },
+          xaxis: { title: 'Lag (Hari)' }, yaxis: { title: 'Koefisien Korelasi (r)' }
+        }, { responsive: true });
+      }
+
+      // 5. Subtab 3: Hovmöller SLA (D3)
+      if (hovData) {
+        const x = hovData.lon || hovData.distance_km || hovData.x || [];
+        const y = hovData.time || hovData.dates || hovData.y || [];
+        const z = hovData.sla || hovData.z || hovData.values || [];
+        Plotly.newPlot('chart-tab3', [{
+          x, y, z, type: 'heatmap', colorscale: 'RdBu', reversescale: true,
+          colorbar: { title: 'SLA (cm)' }
+        }], {
+          margin: { t: 30, r: 30, l: 70, b: 50 },
+          xaxis: { title: 'Jalur Rambatan (Bujur / Jarak)' }, yaxis: { title: 'Waktu' }
+        }, { responsive: true });
+      }
+
+      // 6. Subtab 4: Indeks Ekman 2019 vs Klimatologi (D7)
+      if (d7Month && d7Month.length) {
+        const keys = Object.keys(d7Month[0]);
+        const xKey = keys[0];
+        const yKeys = keys.slice(1, 3);
+        const traces = yKeys.map((k, idx) => ({
+          x: d7Month.map(r => r[xKey]), y: d7Month.map(r => r[k]),
+          type: 'bar', name: k, marker: { color: idx === 0 ? '#94A3B8' : '#0099CC' }
+        }));
+        Plotly.newPlot('chart-tab4', traces, {
+          barmode: 'group', margin: { t: 30, r: 30, l: 60, b: 50 },
+          xaxis: { title: 'Bulan' }, yaxis: { title: 'Indeks Angin / Ekman' }
+        }, { responsive: true });
+      }
+
+      // 7. Subtab 5: SST (D4) & Klorofil-a (D5) dalam 1 Grafik 2 Sumbu
+      const tracesBio = [];
+      if (d4 && d4.length) {
+        const k = Object.keys(d4[0]);
+        tracesBio.push({
+          x: d4.map(r => r[k[0]]), y: d4.map(r => r[k[1]]),
+          name: 'SST (°C) — D4', type: 'scatter', line: { color: '#EF4444', width: 2.5 }
+        });
+      }
+      if (d5 && d5.length) {
+        const k = Object.keys(d5[0]);
+        tracesBio.push({
+          x: d5.map(r => r[k[0]]), y: d5.map(r => r[k[1]]),
+          name: 'Klorofil-a (mg/m³) — D5', yaxis: 'y2', type: 'scatter',
+          line: { color: '#10B981', width: 2.5 }
+        });
+      }
+      Plotly.newPlot('chart-tab5', tracesBio, {
+        margin: { t: 30, r: 65, l: 60, b: 50 },
+        yaxis: { title: 'SST (°C)', titlefont: { color: '#EF4444' } },
+        yaxis2: { title: 'Klorofil-a (mg/m³)', titlefont: { color: '#10B981' }, overlaying: 'y', side: 'right' },
+        legend: { orientation: 'h', y: 1.12 }
+      }, { responsive: true });
     }
-    renderChart('sla');
 
-    // === 7. KALKULATOR INTERAKTIF ===
-    const sliderC = document.getElementById('slider-c');
-    const sliderL = document.getElementById('slider-L');
-    const sliderLat = document.getElementById('slider-lat');
-
-    function updateCalculator() {
-      const c = parseFloat(sliderC.value);
-      const L = parseFloat(sliderL.value);
-      const lat = parseFloat(sliderLat.value);
-
-      document.getElementById('label-c').textContent = `${c.toFixed(1)} m/s`;
-      document.getElementById('label-L').textContent = `${L} km`;
-      document.getElementById('label-lat').textContent = `${lat.toFixed(1)}° LS`;
-
-      const timeDays = (L * 1000) / (c * 86400);
-      const f = 2 * 7.2921e-5 * Math.sin(lat * Math.PI / 180);
-      const R_km = (c / f) / 1000;
-
-      document.getElementById('out-time').textContent = `${timeDays.toFixed(1)} hari`;
-      document.getElementById('out-f').textContent = `${f.toExponential(2)} s⁻¹`;
-      document.getElementById('out-R').textContent = `${R_km.toFixed(1)} km`;
-    }
-
-    function applyPreset(c, L, lat) {
-      sliderC.value = c; sliderL.value = L; sliderLat.value = lat;
-      updateCalculator();
-    }
-
-    sliderC.addEventListener('input', updateCalculator);
-    sliderL.addEventListener('input', updateCalculator);
-    sliderLat.addEventListener('input', updateCalculator);
-    updateCalculator();
+    initDashboard();
   </script>
 </body>
 </html>
