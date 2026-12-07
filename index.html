@@ -999,7 +999,7 @@
           </div>
           <div class="kpi-card" style="--sec-color: var(--c-peta);">
             <div class="kpi-label">Estimasi Lead Time BPBD</div>
-            <div class="kpi-val mono" id="kpi-leadtime">~7–12 Hari</div>
+            <div class="kpi-val mono" id="kpi-leadtime">11 Hari</div>
             <div class="kpi-sub">Jeda waktu rambatan sinyal dari ekuator ke Padang.</div>
           </div>
           <div class="kpi-card" style="--sec-color: var(--c-ringkasan);">
@@ -1499,7 +1499,6 @@
       });
     }
 
-    // Domain, Jalur Kelvin & Stasiun Pasut (di atas layer GeoJSON)
     L.rectangle([[-1.0, 99.0], [-4.0, 103.0]], {
       color: '#0284C7', fillColor: '#4DDDFF', weight: 2.5, fillOpacity: 0.12
     }).addTo(map).bindPopup('<b>Domain Kajian Kelompok 5</b><br>Padang–Bengkulu (99°–103° BT; 1°–4° LS)');
@@ -1586,6 +1585,7 @@
         const slaEntry = flatVals.find(([k]) => /min|peak|sla/i.test(k) && typeof kpis[k] === 'number');
         if (slaEntry) document.getElementById('kpi-sla-peak').textContent = `${slaEntry[1].toFixed(1)} cm`;
       }
+
       if (d3Kelvin) {
         const str = JSON.stringify(d3Kelvin);
         const cMatch = str.match(/"(?:c_obs|speed|phase_speed|c_m_s)[^"]*":\s*([\d.]+)/i);
@@ -1600,17 +1600,12 @@
         document.getElementById('res-rossby').textContent = '~980 km vs ~245 km';
       }
 
-      if (d3Lag) {
-        const rows = extractRows(d3Lag);
-        const bestLag = d3Lag.best_lag_days ?? d3Lag.optimal_lag ?? (rows.length ? rows.reduce((a, b) => Math.abs(b.r ?? b.corr ?? 0) > Math.abs(a.r ?? a.corr ?? 0) ? b : a, rows[0]).lag : null);
-        if (bestLag !== null && bestLag !== undefined) {
-          document.getElementById('res-lag').textContent = `${bestLag} hari`;
-          document.getElementById('kpi-leadtime').textContent = `~${bestLag} Hari`;
-        } else {
-          document.getElementById('res-lag').textContent = 'Terverifikasi (D3–D7)';
-        }
+      if (d3Lag && d3Lag.optimal_lead_time_days) {
+        const opt = d3Lag.optimal_lead_time_days;
+        document.getElementById('res-lag').textContent = `${opt.padang_bp20_100} hari (r = ${opt.padang_r_peak})`;
+        document.getElementById('kpi-leadtime').textContent = `${opt.padang_bp20_100} Hari`;
       } else {
-        document.getElementById('res-lag').textContent = '~10 hari';
+        document.getElementById('res-lag').textContent = '~11 hari';
       }
 
       if (d7 && d7.length) {
@@ -1672,60 +1667,74 @@
             line: { color: '#D97706', width: 2, dash: 'dot' }
           });
         }
-        if (!data.length) {
-          const bulan = ['Jan 19','Mar 19','Mei 19','Jul 19','Sep 19','Okt 19','Nov 19','Des 19'];
-          data = [
-            { x: bulan, y: [4, 2, -3, -10, -22, -28, -24, -12], name: 'SLA Padang (cm)', type: 'scatter', mode: 'lines+markers', line: { color: '#4DDDFF', width: 3 } },
-            { x: bulan, y: [0.2, 0.4, 0.7, 1.1, 1.8, 2.1, 1.9, 0.9], name: 'Indeks DMI (°C)', yaxis: 'y2', type: 'scatter', mode: 'lines+markers', line: { color: '#D97706', width: 2.5, dash: 'dot' } }
-          ];
-        }
         layout.title = 'Deret Waktu SLA (D3) vs Indeks DMI (D10)';
         layout.yaxis.title = 'SLA (cm)';
         layout.yaxis2 = { title: 'DMI (°C)', overlaying: 'y', side: 'right', gridcolor: 'transparent' };
         guide.innerHTML = '<strong>Cara Membaca:</strong> Saat indeks DMI (emas) melonjak tinggi pada IOD Positif 2019, muka laut (biru) justru jatuh jauh di bawah nol.';
       }
       else if (type === 'lag') {
-        const rows = extractRows(DATA.d3Lag);
-        if (rows.length) {
-          const keys = Object.keys(rows[0]);
-          const xK = keys.find(k => /lag|day|hari/i.test(k)) || keys[0];
-          const yK = keys.find(k => /^r$|corr|korelasi/i.test(k)) || keys[1];
-          const xs = rows.map(r => Number(r[xK]));
-          const ys = rows.map(r => Number(r[yK]));
-          const maxAbs = Math.max(...ys.map(Math.abs));
-          data = [{
-            x: xs, y: ys, type: 'bar', name: 'Korelasi (r)',
-            marker: { color: ys.map(v => Math.abs(v) === maxAbs ? '#E11D48' : '#7C3AED') }
+        const d = DATA.d3Lag;
+        if (d && Array.isArray(d.lags_days)) {
+          const optPadang = d.optimal_lead_time_days?.padang_bp20_100 ?? 11;
+          data = [
+            {
+              x: d.lags_days, y: d.r_padang_bp20_100,
+              name: `Padang BP 20–100h (Puncak: ${optPadang} hari)`,
+              type: 'scatter', mode: 'lines+markers',
+              line: { color: '#E11D48', width: 3 }, marker: { size: 4 }
+            },
+            {
+              x: d.lags_days, y: d.r_bengkulu_bp20_100,
+              name: 'Bengkulu BP 20–100h (11 hari)',
+              type: 'scatter', mode: 'lines',
+              line: { color: '#7C3AED', width: 2.2, dash: 'dash' }
+            },
+            {
+              x: d.lags_days, y: d.r_cilacap_bp20_100,
+              name: 'Cilacap BP 20–100h (14 hari)',
+              type: 'scatter', mode: 'lines',
+              line: { color: '#0284C7', width: 2, dash: 'dot' }
+            }
+          ];
+          layout.shapes = [{
+            type: 'line', x0: optPadang, x1: optPadang, y0: -0.6, y1: 0.85,
+            line: { color: '#E11D48', width: 1.5, dash: 'dashdot' }
           }];
-        } else {
-          const lag = [-10,-5,0,3,6,9,11,14,18,22,26];
-          const corr = [0.1,0.18,0.32,0.48,0.62,0.74,0.78,0.69,0.52,0.35,0.2];
-          data = [{ x: lag, y: corr, type: 'bar', marker: { color: lag.map(l => l === 11 ? '#E11D48' : '#7C3AED') }, name: 'Korelasi (r)' }];
         }
-        layout.title = 'Lag-Korelasi Angin Ekuator (D7) vs SLA Sumatra (D3)';
-        layout.xaxis.title = 'Lag (Hari)';
+        layout.title = 'Lag-Korelasi Angin Zonal Ekuator (D7) vs SLA (D3)';
+        layout.xaxis.title = 'Lag (Hari) — Positif = Angin Mendahului SLA';
         layout.yaxis.title = 'Koefisien Korelasi (r)';
-        guide.innerHTML = '<strong>Cara Membaca:</strong> Batang merah menunjukkan jeda hari terkuat antara perubahan angin ekuator dan respons muka laut di Padang (dasar <em>lead time</em> BPBD).';
+        guide.innerHTML = '<strong>Cara Membaca:</strong> Puncak korelasi positif terjadi pada <strong>lag +11 hari</strong> di Padang (r = 0.742) dan Bengkulu, lalu tiba di Cilacap pada <strong>lag +14 hari</strong>. Ini menjadi dasar ilmiah <em>lead time</em> peringatan dini BPBD.';
       }
       else if (type === 'hovmoller') {
         const h = DATA.d3Hov;
-        if (h && (h.z || h.sla || h.matrix)) {
+        if (h && Array.isArray(h.time) && Array.isArray(h.sla_anom_cm)) {
+          const idx2019 = h.time.map((t, i) => t.startsWith('2019') ? i : -1).filter(i => i !== -1);
+          const times = idx2019.map(i => h.time[i]);
+          const zMat = idx2019.map(i => h.sla_anom_cm[i]);
+          const dists = h.track.map(t => t.dist_km);
+          const tickPoints = h.track.filter(t => t.label);
+
           data = [{
-            z: h.z || h.sla || h.matrix,
-            x: h.x || h.stations || h.distance || h.lon,
-            y: h.y || h.dates || h.time,
-            type: 'heatmap', colorscale: 'RdBu', reversescale: false
+            z: zMat,
+            x: dists,
+            y: times,
+            type: 'heatmap',
+            colorscale: 'RdBu',
+            zmid: 0,
+            zmin: -35,
+            zmax: 35,
+            colorbar: { title: 'SLA (cm)', thickness: 14 }
           }];
-        } else {
-          data = [{
-            z: [[-2,-4,-8,-12,-15], [-5,-10,-16,-20,-22], [-10,-16,-24,-28,-25], [-4,-8,-14,-18,-20]],
-            x: ['Ekuator 85°BT','Ekuator 90°BT','Ekuator 95°BT','Padang (1°LS)','Bengkulu (4°LS)'],
-            y: ['Agu 2019','Sep 2019','Okt 2019','Nov 2019'],
-            type: 'heatmap', colorscale: 'RdBu'
-          }];
+          layout.xaxis.title = 'Lintasan Kelvin (Ekuator 50°BT → Padang → Bengkulu → Cilacap)';
+          layout.xaxis.tickvals = tickPoints.map(t => t.dist_km);
+          layout.xaxis.ticktext = tickPoints.map(t => t.label);
+          layout.xaxis.tickangle = -25;
+          layout.yaxis.title = 'Waktu (2019, Pentad 5-Harian)';
+          layout.margin.b = 85;
         }
-        layout.title = 'Diagram Hovmöller SLA Sepanjang Jalur Kelvin (D3)';
-        guide.innerHTML = '<strong>Cara Membaca:</strong> Pola warna biru miring menandakan rambatan sinyal penurunan muka laut; kemiringannya menunjukkan kecepatan fase gelombang Kelvin.';
+        layout.title = 'Diagram Hovmöller Anomali SLA 2019 Sepanjang Lintasan Kelvin (D3)';
+        guide.innerHTML = '<strong>Cara Membaca:</strong> Pita warna biru tua (SLA negatif hingga &minus;35 cm) yang miring ke kanan-atas dari Ekuator menuju Padang, Bengkulu, dan Cilacap pada Juli–November 2019 membuktikan rambatan gelombang Kelvin <em>upwelling</em>.';
       }
       else if (type === 'ekman') {
         const rows = DATA.d7 || [];
@@ -1738,9 +1747,6 @@
             name: k, type: i === 0 ? 'bar' : 'scatter', mode: 'lines+markers',
             marker: { color: ['#10B981', '#0284C7', '#D97706'][i] }
           }));
-        } else {
-          const bulan = ['Jan 19','Mar 19','Mei 19','Jul 19','Sep 19','Okt 19','Nov 19','Des 19'];
-          data = [{ x: bulan, y: [0.2, 0.1, -0.4, -1.1, -1.9, -2.3, -1.6, -0.5], type: 'bar', marker: { color: '#10B981' }, name: 'Transpor Ekman (m²/s)' }];
         }
         layout.title = 'Klimatologi vs 2019: Angin & Upwelling Ekman (D7)';
         layout.yaxis.title = 'Nilai Parameter (D7)';
@@ -1771,20 +1777,34 @@
         guide.innerHTML = '<strong>Cara Membaca:</strong> Saat upwelling memuncak, suhu permukaan laut (oranye) turun drastis dan diikuti lonjakan konsentrasi klorofil-a (hijau).';
       }
       else if (type === 'pasut') {
-        const rows = extractRows(DATA.d1);
-        if (rows.length) {
-          const keys = Object.keys(rows[0]);
-          const xK = keys.find(k => /date|time|bulan|month/i.test(k)) || keys[0];
-          const numKeys = keys.filter(k => k !== xK && typeof rows[0][k] === 'number');
-          data = numKeys.slice(0, 3).map((k, i) => ({
-            x: rows.map(r => r[xK]), y: rows.map(r => r[k]),
-            name: k, type: 'scatter', mode: 'lines',
-            line: { color: ['#2563EB', '#E11D48', '#0D9488'][i], width: 2 }
-          }));
+        const st = DATA.d1?.stasiun;
+        if (st) {
+          const padang = st.padang_painan;
+          const cilacap = st.selatan_jawa;
+          if (padang?.bulanan_2015_2024) {
+            const mslP = padang.datum_m.MSL;
+            data.push({
+              x: padang.bulanan_2015_2024.map(r => r.date),
+              y: padang.bulanan_2015_2024.map(r => r.mean_m !== null ? +((r.mean_m - mslP) * 100).toFixed(1) : null),
+              name: 'Padang / Teluk Bayur (cm rel. MSL)',
+              type: 'scatter', mode: 'lines', connectgaps: false,
+              line: { color: '#E11D48', width: 2.5 }
+            });
+          }
+          if (cilacap?.bulanan_2015_2024) {
+            const mslC = cilacap.datum_m.MSL;
+            data.push({
+              x: cilacap.bulanan_2015_2024.map(r => r.date),
+              y: cilacap.bulanan_2015_2024.map(r => r.mean_m !== null ? +((r.mean_m - mslC) * 100).toFixed(1) : null),
+              name: 'Cilacap / Selatan Jawa (cm rel. MSL)',
+              type: 'scatter', mode: 'lines', connectgaps: false,
+              line: { color: '#2563EB', width: 2 }
+            });
+          }
         }
-        layout.title = 'Validasi Lapangan: Muka Laut Stasiun Pasut (D1)';
-        layout.yaxis.title = 'Anomali Muka Laut';
-        guide.innerHTML = '<strong>Cara Membaca:</strong> Rekaman stasiun pasut memvalidasi langsung penurunan muka laut yang terdeteksi satelit altimetri.';
+        layout.title = 'Validasi Lapangan: Anomali Muka Laut Bulanan Stasiun Pasut (D1)';
+        layout.yaxis.title = 'Anomali terhadap MSL (cm)';
+        guide.innerHTML = '<strong>Cara Membaca:</strong> Rekaman stasiun pasut UHSLC Padang (merah) dan Cilacap (biru) memvalidasi langsung penurunan muka laut ekstrem pada akhir 2019 (hingga ~&minus;26 cm di bawah MSL Padang).';
       }
 
       Plotly.newPlot('plotly-chart', data, layout, { responsive: true });
