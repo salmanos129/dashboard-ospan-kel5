@@ -1,0 +1,2583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NOAA Live Tides &amp; Water Levels</title>
+
+  <!-- Chart.js v4 (UMD), Hammer.js (touch gestures), and chartjs-plugin-zoom -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS & THEME SYSTEM
+       ========================================================================= */
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #cbd5e1;
+      --border-subtle: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+
+      --obs-color: #0284c7;
+      --obs-fill: rgba(2, 132, 199, 0.14);
+      --pred-color: #6366f1;
+      --smart-color: #d97706;
+      --high-color: #059669;
+      --low-color: #dc2626;
+      --now-color: #e11d48;
+      --pos-res: rgba(16, 185, 129, 0.72);
+      --neg-res: rgba(239, 68, 68, 0.72);
+
+      --warn-bg: #fffbeb;
+      --warn-border: #fcd34d;
+      --warn-text: #92400e;
+      --err-bg: #fef2f2;
+      --err-border: #fca5a5;
+      --err-text: #991b1b;
+      --info-bg: #eff6ff;
+      --info-border: #93c5fd;
+      --info-text: #1e40af;
+
+      --grid-color: rgba(15, 23, 42, 0.08);
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.08);
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111c2e;
+      --surface-alt: #17243a;
+      --border: #334155;
+      --border-subtle: #1e293b;
+      --text: #f1f5f9;
+      --text-muted: #cbd5e1;
+      --text-soft: #94a3b8;
+
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+
+      --obs-color: #38bdf8;
+      --obs-fill: rgba(56, 189, 248, 0.16);
+      --pred-color: #a5b4fc;
+      --smart-color: #fbbf24;
+      --high-color: #34d399;
+      --low-color: #f87171;
+      --now-color: #fb7185;
+      --pos-res: rgba(52, 211, 153, 0.72);
+      --neg-res: rgba(248, 113, 113, 0.72);
+
+      --warn-bg: rgba(245, 158, 11, 0.14);
+      --warn-border: rgba(251, 191, 36, 0.45);
+      --warn-text: #fde68a;
+      --err-bg: rgba(239, 68, 68, 0.14);
+      --err-border: rgba(248, 113, 113, 0.45);
+      --err-text: #fecaca;
+      --info-bg: rgba(56, 189, 248, 0.14);
+      --info-border: rgba(56, 189, 248, 0.4);
+      --info-text: #bae6fd;
+
+      --grid-color: rgba(148, 163, 184, 0.14);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 6px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 16px 20px 48px;
+    }
+
+    /* =========================================================================
+       DATA SOURCE BANNER & HEADER
+       ========================================================================= */
+    .source-bar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      padding: 8px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .source-bar-inner {
+      max-width: 1240px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .live-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--high-color);
+      margin-right: 6px;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+      vertical-align: middle;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin: 16px 0 18px;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.55rem;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-group p {
+      margin: 2px 0 0;
+      font-size: 0.88rem;
+      color: var(--text-soft);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-meta {
+      text-align: right;
+      font-size: 0.8rem;
+      color: var(--text-soft);
+      line-height: 1.35;
+    }
+
+    /* =========================================================================
+       BUTTONS, INPUTS & CONTROLS
+       ========================================================================= */
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 12px;
+      font-size: 0.86rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.08s;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--surface-alt);
+    }
+
+    button:active:not(:disabled) { transform: translateY(1px); }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    [data-theme="dark"] .btn-primary {
+      color: #082f49;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      padding: 5px 11px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      border-radius: 6px;
+    }
+
+    .segmented button.active {
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: var(--shadow-sm);
+      font-weight: 600;
+    }
+
+    /* =========================================================================
+       CONTROLS PANEL & SEARCHABLE STATION DROPDOWN
+       ========================================================================= */
+    .controls-bar {
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .control-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .control-field.station-field {
+      flex: 1 1 320px;
+      min-width: 240px;
+      position: relative;
+    }
+
+    .control-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-soft);
+    }
+
+    .station-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .station-input {
+      width: 100%;
+      padding: 8px 34px 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .station-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+      background: var(--surface);
+    }
+
+    .station-clear-btn {
+      position: absolute;
+      right: 6px;
+      border: none;
+      background: transparent;
+      padding: 2px 6px;
+      font-size: 0.95rem;
+      color: var(--text-soft);
+    }
+
+    .station-dropdown {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      max-height: 310px;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-md);
+      z-index: 50;
+      display: none;
+    }
+
+    .station-dropdown.open { display: block; }
+
+    .station-option {
+      padding: 9px 12px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 0.87rem;
+    }
+
+    .station-option:last-child { border-bottom: none; }
+
+    .station-option:hover,
+    .station-option.highlighted {
+      background: var(--accent-soft);
+    }
+
+    .station-option.selected {
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .station-option-sub {
+      font-size: 0.76rem;
+      color: var(--text-soft);
+      white-space: nowrap;
+    }
+
+    .station-tag {
+      display: inline-block;
+      font-size: 0.68rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    /* =========================================================================
+       ALERTS / BANNERS
+       ========================================================================= */
+    .alert-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .alert-stack:empty { display: none; }
+
+    .alert {
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 0.86rem;
+      border: 1px solid;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .alert-error {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err-text);
+    }
+
+    .alert-warning {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .alert-info {
+      background: var(--info-bg);
+      border-color: var(--info-border);
+      color: var(--info-text);
+    }
+
+    /* =========================================================================
+       SUMMARY CARDS
+       ========================================================================= */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 1040px) {
+      .summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 640px) {
+      .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .summary-card-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-soft);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .summary-card-val {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .summary-card-meta {
+      font-size: 0.78rem;
+      color: var(--text-soft);
+      line-height: 1.35;
+    }
+
+    .trend-up { color: var(--high-color); }
+    .trend-down { color: var(--low-color); }
+    .trend-flat { color: var(--text-muted); }
+
+    /* =========================================================================
+       TABS & VIEW TOOLBARS
+       ========================================================================= */
+    .tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .tab-group {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius);
+      padding: 4px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 18px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    [data-theme="dark"] .tab-btn.active {
+      color: #082f49;
+    }
+
+    .view-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .view-toolbar.hidden { display: none; }
+
+    input[type="date"] {
+      font: inherit;
+      font-size: 0.84rem;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .toggle-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.84rem;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-switch input {
+      accent-color: var(--smart-color);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    .badge-exp {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    /* =========================================================================
+       CHART CONTAINERS & OVERLAYS
+       ========================================================================= */
+    .chart-card {
+      padding: 16px 18px 18px;
+      margin-bottom: 16px;
+    }
+
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .chart-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .chart-subtitle {
+      margin: 2px 0 0;
+      font-size: 0.8rem;
+      color: var(--text-soft);
+    }
+
+    .chart-stage {
+      position: relative;
+      height: 410px;
+      width: 100%;
+    }
+
+    .chart-stage.residual-stage {
+      height: 230px;
+    }
+
+    @media (max-width: 640px) {
+      .chart-stage { height: 320px; }
+      .chart-stage.residual-stage { height: 200px; }
+    }
+
+    .chart-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.06);
+      backdrop-filter: blur(2px);
+      border-radius: var(--radius-sm);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 10;
+    }
+
+    [data-theme="dark"] .chart-overlay {
+      background: rgba(11, 17, 32, 0.55);
+    }
+
+    .chart-overlay.visible { display: flex; }
+
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      margin-bottom: 10px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .chart-hint {
+      margin-top: 8px;
+      font-size: 0.76rem;
+      color: var(--text-soft);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* =========================================================================
+       EXPERIMENTAL CALLOUT & HILO TABLE
+       ========================================================================= */
+    .exp-banner {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 0.83rem;
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    .exp-banner.visible { display: block; }
+
+    .section-hidden { display: none; }
+
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    th {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-soft);
+      background: var(--surface-alt);
+      position: sticky;
+      top: 0;
+    }
+
+    .pill-high, .pill-low {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .pill-high {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--high-color);
+    }
+
+    .pill-low {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--low-color);
+    }
+
+    .stat-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.8rem;
+    }
+
+    .stat-chip {
+      background: var(--surface-alt);
+      border: 1px solid var(--border-subtle);
+      padding: 4px 10px;
+      border-radius: 999px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Data Source Attribution Banner -->
+  <div class="source-bar">
+    <div class="source-bar-inner">
+      <div>
+        <span class="live-dot" aria-hidden="true"></span>
+        <strong>Live Data Source:</strong>
+        Observed water levels &amp; official harmonic predictions fetched directly from the
+        <a href="https://tidesandcurrents.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA Center for Operational Oceanographic Products and Services (CO-OPS)</a>
+        Data &amp; Metadata APIs.
+      </div>
+      <div class="tabular" id="datumBadge">Datum: MLLW</div>
+    </div>
+  </div>
+
+  <main class="container">
+    <!-- Header -->
+    <header class="header">
+      <div class="title-group">
+        <h1>NOAA Live Tides &amp; Water Levels</h1>
+        <p id="stationHeaderSubtitle">Loading live station metadata…</p>
+      </div>
+      <div class="header-actions">
+        <div class="status-meta tabular">
+          <div id="lastUpdatedText">Last updated: —</div>
+          <div id="refreshCountdown">Auto-refresh: 6:00</div>
+        </div>
+        <button id="refreshBtn" class="btn-primary" type="button" title="Fetch latest data from NOAA">
+          &#x21bb; Refresh
+        </button>
+        <button id="themeToggle" type="button" aria-label="Toggle dark mode" title="Toggle light / dark mode">
+          &#x263E; Theme
+        </button>
+      </div>
+    </header>
+
+    <!-- Controls: Station Selector, Units, Time Zone -->
+    <section class="controls-bar" aria-label="Station and display controls">
+      <div class="control-field station-field">
+        <label class="control-label" for="stationSearchInput">Station (Search by name, ID, or state)</label>
+        <div class="station-input-wrap">
+          <input
+            id="stationSearchInput"
+            class="station-input"
+            type="text"
+            autocomplete="off"
+            placeholder="Loading NOAA water level stations…"
+            aria-autocomplete="list"
+            aria-expanded="false"
+            aria-controls="stationDropdown"
+          />
+          <button id="stationClearBtn" class="station-clear-btn" type="button" title="Clear search" aria-label="Clear search">&times;</button>
+        </div>
+        <div id="stationDropdown" class="station-dropdown" role="listbox"></div>
+      </div>
+
+      <div class="control-field">
+        <span class="control-label">Units</span>
+        <div class="segmented" role="group" aria-label="Units toggle">
+          <button id="unitMetricBtn" type="button" data-units="metric">Meters (m)</button>
+          <button id="unitEnglishBtn" type="button" data-units="english">Feet (ft)</button>
+        </div>
+      </div>
+
+      <div class="control-field">
+        <span class="control-label">Time Zone</span>
+        <div class="segmented" role="group" aria-label="Time zone toggle">
+          <button id="tzLocalBtn" type="button" data-tz="lst_ldt">Station Local</button>
+          <button id="tzUtcBtn" type="button" data-tz="gmt">UTC</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dynamic Alerts / Errors / Warnings -->
+    <div id="alertContainer" class="alert-stack" role="status" aria-live="polite"></div>
+
+    <!-- Summary Cards -->
+    <section class="summary-grid" aria-label="Current tide summary">
+      <div class="card">
+        <div class="summary-card-label"><span>Current Level</span><span id="cardCurrentTag">Obs</span></div>
+        <div class="summary-card-val tabular" id="cardCurrentVal">—</div>
+        <div class="summary-card-meta tabular" id="cardCurrentMeta">Fetching latest…</div>
+      </div>
+      <div class="card">
+        <div class="summary-card-label"><span>Trend</span><span>Recent</span></div>
+        <div class="summary-card-val tabular" id="cardTrendVal">—</div>
+        <div class="summary-card-meta tabular" id="cardTrendMeta">Rate of change</div>
+      </div>
+      <div class="card">
+        <div class="summary-card-label"><span>Next High Tide</span><span>Predicted</span></div>
+        <div class="summary-card-val tabular" id="cardNextHighVal">—</div>
+        <div class="summary-card-meta tabular" id="cardNextHighMeta">—</div>
+      </div>
+      <div class="card">
+        <div class="summary-card-label"><span>Next Low Tide</span><span>Predicted</span></div>
+        <div class="summary-card-val tabular" id="cardNextLowVal">—</div>
+        <div class="summary-card-meta tabular" id="cardNextLowMeta">—</div>
+      </div>
+      <div class="card">
+        <div class="summary-card-label"><span>Today's Min / Max</span><span>Observed</span></div>
+        <div class="summary-card-val tabular" id="cardMinMaxVal">—</div>
+        <div class="summary-card-meta tabular" id="cardMinMaxMeta">—</div>
+      </div>
+    </section>
+
+    <!-- View Tabs & Sub-Toolbars -->
+    <section class="tabs-bar" aria-label="Time views">
+      <div class="tab-group" role="tablist">
+        <button class="tab-btn active" role="tab" aria-selected="true" data-view="today" type="button">Today</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-view="past" type="button">Past</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-view="future" type="button">Future</button>
+      </div>
+
+      <!-- PAST toolbar -->
+      <div id="toolbarPast" class="view-toolbar hidden">
+        <div class="segmented" role="group" aria-label="Past quick ranges">
+          <button class="past-preset active" type="button" data-days="7">7D</button>
+          <button class="past-preset" type="button" data-days="14">14D</button>
+          <button class="past-preset" type="button" data-days="30">30D</button>
+        </div>
+        <input id="pastStartDate" type="date" aria-label="Start date" />
+        <span style="color:var(--text-soft);font-size:0.85rem;">to</span>
+        <input id="pastEndDate" type="date" aria-label="End date" />
+        <button id="pastApplyBtn" type="button">Apply</button>
+      </div>
+
+      <!-- FUTURE toolbar -->
+      <div id="toolbarFuture" class="view-toolbar hidden">
+        <div class="segmented" role="group" aria-label="Future forecast horizon">
+          <button class="future-preset" type="button" data-days="1">Next 1D</button>
+          <button class="future-preset active" type="button" data-days="3">Next 3D</button>
+          <button class="future-preset" type="button" data-days="7">Next 7D</button>
+        </div>
+        <label class="toggle-switch" title="Adjusts next 24h official predictions using the last 6-hour mean observed-minus-predicted residual">
+          <input id="smartForecastToggle" type="checkbox" checked />
+          <span>Smart Forecast (24h)</span>
+          <span class="badge-exp">Experimental</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- Experimental Smart Forecast Disclaimer -->
+    <div id="smartForecastNotice" class="exp-banner" role="note">
+      <strong>Experimental Estimate — NOT an official NOAA forecast:</strong>
+      The dashed amber "Smart Forecast" curve shifts NOAA's next 24 hours of astronomical predictions by the recent 6-hour average residual (observed &minus; predicted).
+      <span id="smartForecastStats" class="tabular"></span>
+    </div>
+
+    <!-- Primary Chart Card -->
+    <section class="card chart-card">
+      <div class="chart-header">
+        <div>
+          <h2 class="chart-title" id="chartTitle">Today's Water Level &amp; Tide Prediction</h2>
+          <p class="chart-subtitle" id="chartSubtitle">Observed 6-minute water levels overlaid on NOAA official predictions</p>
+        </div>
+        <button id="resetZoomBtn" type="button" title="Reset chart zoom and pan">Reset Zoom</button>
+      </div>
+
+      <div class="chart-stage">
+        <canvas id="mainChart" aria-label="Tide and water level chart"></canvas>
+
+        <!-- Loading Spinner Overlay -->
+        <div id="chartLoadingOverlay" class="chart-overlay">
+          <div class="spinner" aria-hidden="true"></div>
+          <div id="chartLoadingText" style="font-weight:600;">Fetching live NOAA data…</div>
+        </div>
+
+        <!-- Empty / Error State Overlay -->
+        <div id="chartEmptyState" class="chart-overlay">
+          <div id="chartEmptyTitle" style="font-weight:700;font-size:1rem;margin-bottom:4px;">No data available</div>
+          <div id="chartEmptyDesc" style="color:var(--text-muted);max-width:460px;font-size:0.86rem;"></div>
+        </div>
+      </div>
+
+      <div class="chart-hint">
+        <span>Scroll / pinch to zoom horizontally &bull; Drag to pan &bull; Click legend items to toggle series</span>
+        <span class="tabular" id="chartPointCount"></span>
+      </div>
+    </section>
+
+    <!-- PAST View: Synchronized Residual Chart -->
+    <section id="residualSection" class="card chart-card section-hidden">
+      <div class="chart-header">
+        <div>
+          <h2 class="chart-title">Water Level Residual (Observed &minus; Predicted)</h2>
+          <p class="chart-subtitle">Positive values indicate water levels higher than astronomical tide (e.g., wind setup or storm surge)</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div id="residualStats" class="stat-chips tabular"></div>
+          <button id="resetResidualZoomBtn" type="button">Reset Zoom</button>
+        </div>
+      </div>
+      <div class="chart-stage residual-stage">
+        <canvas id="residualChart" aria-label="Water level residual chart"></canvas>
+      </div>
+    </section>
+
+    <!-- High / Low Tide Table (TODAY & FUTURE) -->
+    <section id="hiloSection" class="card chart-card">
+      <div class="chart-header">
+        <div>
+          <h2 class="chart-title" id="hiloTitle">High &amp; Low Tide Schedule</h2>
+          <p class="chart-subtitle" id="hiloSubtitle">Official NOAA harmonic high/low predictions (interval=hilo)</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Date &amp; Time</th>
+              <th>Predicted Height</th>
+              <th>Relative</th>
+            </tr>
+          </thead>
+          <tbody id="hiloTableBody" class="tabular">
+            <tr><td colspan="4" style="color:var(--text-soft);">Loading tide schedule…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /* =========================================================================
+       1. CONFIGURATION CONSTANTS (Easy to customize)
+       ========================================================================= */
+    const CONFIG = {
+      API_DATA_BASE: 'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter',
+      API_STATIONS_URL: 'https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=waterlevels',
+      APPLICATION_NAME: 'NOAA_Live_Tides_SingleFile_App',
+
+      DEFAULT_STATION_ID: '9414290', // San Francisco, CA
+      DEFAULT_UNITS: 'metric',       // 'metric' (meters) | 'english' (feet)
+      DEFAULT_TIMEZONE: 'lst_ldt',   // 'lst_ldt' (station local) | 'gmt' (UTC)
+
+      AUTO_REFRESH_MS: 6 * 60 * 1000, // 6 minutes (matches NOAA 6-min sensor cadence)
+      MAX_WATER_LEVEL_CHUNK_DAYS: 30, // NOAA limit is 31 days for 6-minute water_level
+      MAX_CUSTOM_PAST_DAYS: 120,      // Safety cap to prevent excessive chunk bursts
+
+      SMART_FORECAST_LOOKBACK_HOURS: 6,
+      SMART_FORECAST_HORIZON_HOURS: 24,
+
+      RETRY_MAX_ATTEMPTS: 3,
+      RETRY_BASE_DELAY_MS: 1000,
+
+      STORAGE_KEYS: {
+        STATION_ID: 'noaa_tides_station_id',
+        UNITS: 'noaa_tides_units',
+        TIMEZONE: 'noaa_tides_timezone',
+        THEME: 'noaa_tides_theme'
+      }
+    };
+
+    /* =========================================================================
+       2. APPLICATION STATE
+       ========================================================================= */
+    const state = {
+      stations: [],
+      stationMap: new Map(),
+      currentStationId: localStorage.getItem(CONFIG.STORAGE_KEYS.STATION_ID) || CONFIG.DEFAULT_STATION_ID,
+      currentStation: null,
+      units: localStorage.getItem(CONFIG.STORAGE_KEYS.UNITS) || CONFIG.DEFAULT_UNITS,
+      timeZone: localStorage.getItem(CONFIG.STORAGE_KEYS.TIMEZONE) || CONFIG.DEFAULT_TIMEZONE,
+      view: 'today', // 'today' | 'past' | 'future'
+
+      pastDaysPreset: 7,
+      pastStartStr: '', // YYYY-MM-DD
+      pastEndStr: '',   // YYYY-MM-DD
+
+      futureDays: 3,
+      smartForecastEnabled: true,
+
+      inferredOffsetMinutes: null, // Backup if station metadata lacks timezonecorr
+      lastUpdatedAt: null,
+      nextRefreshAt: Date.now() + CONFIG.AUTO_REFRESH_MS,
+      abortController: null,
+      dropdownIndex: -1,
+
+      // Cached latest render payload so theme toggles re-style without re-fetching
+      lastRenderPayload: null
+    };
+
+    let mainChart = null;
+    let residualChart = null;
+
+    /* =========================================================================
+       3. DOM REFERENCES
+       ========================================================================= */
+    const dom = {
+      datumBadge: document.getElementById('datumBadge'),
+      stationHeaderSubtitle: document.getElementById('stationHeaderSubtitle'),
+      lastUpdatedText: document.getElementById('lastUpdatedText'),
+      refreshCountdown: document.getElementById('refreshCountdown'),
+      refreshBtn: document.getElementById('refreshBtn'),
+      themeToggle: document.getElementById('themeToggle'),
+
+      stationSearchInput: document.getElementById('stationSearchInput'),
+      stationClearBtn: document.getElementById('stationClearBtn'),
+      stationDropdown: document.getElementById('stationDropdown'),
+      unitMetricBtn: document.getElementById('unitMetricBtn'),
+      unitEnglishBtn: document.getElementById('unitEnglishBtn'),
+      tzLocalBtn: document.getElementById('tzLocalBtn'),
+      tzUtcBtn: document.getElementById('tzUtcBtn'),
+
+      alertContainer: document.getElementById('alertContainer'),
+
+      cardCurrentVal: document.getElementById('cardCurrentVal'),
+      cardCurrentMeta: document.getElementById('cardCurrentMeta'),
+      cardCurrentTag: document.getElementById('cardCurrentTag'),
+      cardTrendVal: document.getElementById('cardTrendVal'),
+      cardTrendMeta: document.getElementById('cardTrendMeta'),
+      cardNextHighVal: document.getElementById('cardNextHighVal'),
+      cardNextHighMeta: document.getElementById('cardNextHighMeta'),
+      cardNextLowVal: document.getElementById('cardNextLowVal'),
+      cardNextLowMeta: document.getElementById('cardNextLowMeta'),
+      cardMinMaxVal: document.getElementById('cardMinMaxVal'),
+      cardMinMaxMeta: document.getElementById('cardMinMaxMeta'),
+
+      tabButtons: document.querySelectorAll('.tab-btn'),
+      toolbarPast: document.getElementById('toolbarPast'),
+      toolbarFuture: document.getElementById('toolbarFuture'),
+      pastPresets: document.querySelectorAll('.past-preset'),
+      pastStartDate: document.getElementById('pastStartDate'),
+      pastEndDate: document.getElementById('pastEndDate'),
+      pastApplyBtn: document.getElementById('pastApplyBtn'),
+      futurePresets: document.querySelectorAll('.future-preset'),
+      smartForecastToggle: document.getElementById('smartForecastToggle'),
+      smartForecastNotice: document.getElementById('smartForecastNotice'),
+      smartForecastStats: document.getElementById('smartForecastStats'),
+
+      chartTitle: document.getElementById('chartTitle'),
+      chartSubtitle: document.getElementById('chartSubtitle'),
+      resetZoomBtn: document.getElementById('resetZoomBtn'),
+      chartLoadingOverlay: document.getElementById('chartLoadingOverlay'),
+      chartLoadingText: document.getElementById('chartLoadingText'),
+      chartEmptyState: document.getElementById('chartEmptyState'),
+      chartEmptyTitle: document.getElementById('chartEmptyTitle'),
+      chartEmptyDesc: document.getElementById('chartEmptyDesc'),
+      chartPointCount: document.getElementById('chartPointCount'),
+
+      residualSection: document.getElementById('residualSection'),
+      residualStats: document.getElementById('residualStats'),
+      resetResidualZoomBtn: document.getElementById('resetResidualZoomBtn'),
+
+      hiloSection: document.getElementById('hiloSection'),
+      hiloTitle: document.getElementById('hiloTitle'),
+      hiloSubtitle: document.getElementById('hiloSubtitle'),
+      hiloTableBody: document.getElementById('hiloTableBody')
+    };
+
+    /* =========================================================================
+       4. TIME & FORMATTING UTILITIES
+       All NOAA timestamps ("YYYY-MM-DD HH:MM") are mapped into UTC milliseconds
+       matching the station's chosen clock face (LST/LDT or GMT). Rendering via
+       getUTC* guarantees identical display regardless of browser time zone.
+       ========================================================================= */
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    function pad2(n) { return String(n).padStart(2, '0'); }
+
+    function parseNoaaTime(str) {
+      if (!str) return NaN;
+      const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(str.trim());
+      if (!m) return NaN;
+      return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+    }
+
+    function formatDisplayMs(ms, style = 'full') {
+      if (!Number.isFinite(ms)) return '—';
+      const d = new Date(ms);
+      const Y = d.getUTCFullYear();
+      const M = pad2(d.getUTCMonth() + 1);
+      const D = pad2(d.getUTCDate());
+      const H = pad2(d.getUTCHours());
+      const min = pad2(d.getUTCMinutes());
+      const mon = MONTHS[d.getUTCMonth()];
+
+      switch (style) {
+        case 'YYYYMMDD': return `${Y}${M}${D}`;
+        case 'YYYY-MM-DD': return `${Y}-${M}-${D}`;
+        case 'HH:mm': return `${H}:${min}`;
+        case 'MMM DD': return `${mon} ${d.getUTCDate()}`;
+        case 'MMM DD HH:mm': return `${mon} ${d.getUTCDate()}, ${H}:${min}`;
+        default: return `${mon} ${d.getUTCDate()}, ${Y} ${H}:${min}`;
+      }
+    }
+
+    function ymdToMs(ymd) {
+      const [y, m, d] = ymd.split('-').map(Number);
+      return Date.UTC(y, m - 1, d);
+    }
+
+    function addDaysMs(ms, days) {
+      return ms + days * 86400000;
+    }
+
+    function isUsDst(utcMs, stdOffsetHours) {
+      // Standard US DST: 2nd Sunday in March 02:00 local -> 1st Sunday in Nov 02:00 local
+      const approxLocal = new Date(utcMs + stdOffsetHours * 3600000);
+      const year = approxLocal.getUTCFullYear();
+
+      const mar1 = new Date(Date.UTC(year, 2, 1));
+      const marSecondSun = 1 + ((7 - mar1.getUTCDay()) % 7) + 7;
+      const dstStartUtc = Date.UTC(year, 2, marSecondSun, 2, 0) - stdOffsetHours * 3600000;
+
+      const nov1 = new Date(Date.UTC(year, 10, 1));
+      const novFirstSun = 1 + ((7 - nov1.getUTCDay()) % 7);
+      const dstEndUtc = Date.UTC(year, 10, novFirstSun, 2, 0) - (stdOffsetHours + 1) * 3600000;
+
+      return utcMs >= dstStartUtc && utcMs < dstEndUtc;
+    }
+
+    function getStationOffsetMinutes(station, utcMs = Date.now()) {
+      if (station && typeof station.timezonecorr === 'number' && !Number.isNaN(station.timezonecorr)) {
+        const dstExtra = station.observedst && isUsDst(utcMs, station.timezonecorr) ? 60 : 0;
+        return station.timezonecorr * 60 + dstExtra;
+      }
+      if (state.inferredOffsetMinutes !== null) return state.inferredOffsetMinutes;
+      return 0;
+    }
+
+    function getNowDisplayMs() {
+      const utcNow = Date.now();
+      if (state.timeZone === 'gmt') return utcNow;
+      return utcNow + getStationOffsetMinutes(state.currentStation, utcNow) * 60000;
+    }
+
+    function getTzLabel() {
+      return state.timeZone === 'gmt' ? 'UTC' : 'Local';
+    }
+
+    function getUnitLabel() {
+      return state.units === 'metric' ? 'm' : 'ft';
+    }
+
+    function getDatumForStation(station) {
+      // Great Lakes stations use IGLD; coastal tidal stations use MLLW
+      return station && station.greatlakes ? 'IGLD' : 'MLLW';
+    }
+
+    function formatHeight(val, decimals = 2) {
+      if (!Number.isFinite(val)) return '—';
+      return `${val.toFixed(decimals)} ${getUnitLabel()}`;
+    }
+
+    function formatSignedHeight(val, decimals = 2) {
+      if (!Number.isFinite(val)) return '—';
+      const sign = val > 0 ? '+' : '';
+      return `${sign}${val.toFixed(decimals)} ${getUnitLabel()}`;
+    }
+
+    function formatRelativeDuration(deltaMs) {
+      const absMin = Math.round(Math.abs(deltaMs) / 60000);
+      const h = Math.floor(absMin / 60);
+      const m = absMin % 60;
+      const str = h > 0 ? `${h}h ${m}m` : `${m}m`;
+      return deltaMs >= 0 ? `in ${str}` : `${str} ago`;
+    }
+
+    /* =========================================================================
+       5. NETWORK LAYER (Retry with Exponential Backoff + Request Chunking)
+       ========================================================================= */
+    function sleep(ms, signal) {
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(resolve, ms);
+        if (signal) {
+          signal.addEventListener('abort', () => {
+            clearTimeout(timer);
+            reject(new DOMException('Aborted', 'AbortError'));
+          }, { once: true });
+        }
+      });
+    }
+
+    async function fetchJsonWithRetry(url, signal, onRetryStatus) {
+      let lastErr = null;
+      for (let attempt = 1; attempt <= CONFIG.RETRY_MAX_ATTEMPTS; attempt++) {
+        try {
+          const res = await fetch(url, { signal });
+          if (res.status === 429 || res.status >= 500) {
+            throw new Error(`HTTP ${res.status} (${res.statusText || 'Server error'})`);
+          }
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status} (${res.statusText || 'Request failed'})`);
+          }
+          const json = await res.json();
+          if (json && json.error) {
+            // Permanent NOAA API error (e.g., "No data was found"); do not retry
+            return { apiError: json.error.message || 'NOAA API returned an error', raw: json };
+          }
+          return { data: json };
+        } catch (err) {
+          if (err.name === 'AbortError') throw err;
+          lastErr = err;
+          if (attempt < CONFIG.RETRY_MAX_ATTEMPTS) {
+            const delay = CONFIG.RETRY_BASE_DELAY_MS * Math.pow(2, attempt - 1);
+            if (onRetryStatus) onRetryStatus(attempt, delay);
+            await sleep(delay, signal);
+          }
+        }
+      }
+      throw lastErr || new Error('Network request failed');
+    }
+
+    function buildNoaaUrl(params) {
+      const qs = new URLSearchParams({
+        format: 'json',
+        application: CONFIG.APPLICATION_NAME,
+        ...params
+      });
+      return `${CONFIG.API_DATA_BASE}?${qs.toString()}`;
+    }
+
+    /**
+     * Fetches a NOAA datagetter product over an arbitrary date range by splitting
+     * into chunks <= maxChunkDays to respect NOAA's 31-day 6-minute data cap.
+     */
+    async function fetchChunkedProduct({ baseParams, startMs, endMs, maxChunkDays, signal, onProgress }) {
+      const chunks = [];
+      let cursor = startMs;
+      while (cursor <= endMs) {
+        const chunkEnd = Math.min(endMs, addDaysMs(cursor, maxChunkDays - 1));
+        chunks.push({
+          begin_date: formatDisplayMs(cursor, 'YYYYMMDD'),
+          end_date: formatDisplayMs(chunkEnd, 'YYYYMMDD')
+        });
+        cursor = addDaysMs(chunkEnd, 1);
+      }
+
+      const combined = [];
+      const softErrors = [];
+
+      for (let i = 0; i < chunks.length; i++) {
+        if (onProgress && chunks.length > 1) {
+          onProgress(`Loading chunk ${i + 1} of ${chunks.length} (${baseParams.product})…`);
+        }
+        const url = buildNoaaUrl({
+          ...baseParams,
+          begin_date: chunks[i].begin_date,
+          end_date: chunks[i].end_date
+        });
+        const res = await fetchJsonWithRetry(url, signal, (attempt, delay) => {
+          if (onProgress) onProgress(`Connection retry ${attempt}/${CONFIG.RETRY_MAX_ATTEMPTS - 1} in ${delay / 1000}s…`);
+        });
+
+        if (res.apiError) {
+          softErrors.push(res.apiError);
+          continue;
+        }
+        const rows = res.data.data || res.data.predictions || [];
+        combined.push(...rows);
+      }
+
+      // Deduplicate by timestamp and sort chronologically
+      const dedup = new Map();
+      for (const row of combined) {
+        if (row && row.t && row.v !== '' && row.v !== undefined) {
+          dedup.set(row.t, row);
+        }
+      }
+      const rows = Array.from(dedup.values())
+        .map(r => ({ ...r, x: parseNoaaTime(r.t), y: Number.parseFloat(r.v) }))
+        .filter(r => Number.isFinite(r.x) && Number.isFinite(r.y))
+        .sort((a, b) => a.x - b.x);
+
+      return { rows, softErrors, chunkCount: chunks.length };
+    }
+
+    /* =========================================================================
+       6. CUSTOM CHART.JS PLUGIN: "NOW" VERTICAL MARKER
+       ========================================================================= */
+    const nowLinePlugin = {
+      id: 'nowLine',
+      afterDatasetsDraw(chart, _args, opts) {
+        if (!opts || !opts.enabled || !Number.isFinite(opts.xValue)) return;
+        const { ctx, chartArea, scales } = chart;
+        const xScale = scales.x;
+        if (!xScale) return;
+
+        const px = xScale.getPixelForValue(opts.xValue);
+        if (px < chartArea.left || px > chartArea.right) return;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = opts.color || '#e11d48';
+        ctx.moveTo(px, chartArea.top);
+        ctx.lineTo(px, chartArea.bottom);
+        ctx.stroke();
+
+        // Pill badge at top
+        const label = opts.label || 'NOW';
+        ctx.setLineDash([]);
+        ctx.font = '700 10px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        const textW = ctx.measureText(label).width;
+        const pillW = textW + 12;
+        const pillH = 18;
+        const pillX = Math.min(Math.max(px - pillW / 2, chartArea.left + 2), chartArea.right - pillW - 2);
+        const pillY = chartArea.top + 4;
+
+        ctx.fillStyle = opts.color || '#e11d48';
+        ctx.beginPath();
+        ctx.roundRect(pillX, pillY, pillW, pillH, 4);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
+        ctx.restore();
+      }
+    };
+
+    if (window.Chart) {
+      Chart.register(nowLinePlugin);
+      if (window.ChartZoom && !Chart.registry.plugins.get('zoom')) {
+        Chart.register(window.ChartZoom);
+      }
+    }
+
+    /* =========================================================================
+       7. UI HELPERS (Alerts, Overlays, Theme, Controls)
+       ========================================================================= */
+    function clearAlerts() {
+      dom.alertContainer.innerHTML = '';
+    }
+
+    function addAlert(type, message, actionBtn) {
+      const el = document.createElement('div');
+      el.className = `alert alert-${type}`;
+      const textSpan = document.createElement('span');
+      textSpan.textContent = message;
+      el.appendChild(textSpan);
+
+      if (actionBtn) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = actionBtn.label;
+        btn.addEventListener('click', actionBtn.onClick);
+        el.appendChild(btn);
+      }
+      dom.alertContainer.appendChild(el);
+    }
+
+    function setLoading(isLoading, text = 'Fetching live NOAA data…') {
+      dom.chartLoadingText.textContent = text;
+      dom.chartLoadingOverlay.classList.toggle('visible', isLoading);
+      dom.refreshBtn.disabled = isLoading;
+      if (isLoading) dom.chartEmptyState.classList.remove('visible');
+    }
+
+    function showEmptyState(title, desc) {
+      dom.chartEmptyTitle.textContent = title;
+      dom.chartEmptyDesc.textContent = desc;
+      dom.chartEmptyState.classList.add('visible');
+    }
+
+    function hideEmptyState() {
+      dom.chartEmptyState.classList.remove('visible');
+    }
+
+    function getCssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem(CONFIG.STORAGE_KEYS.THEME, theme);
+      dom.themeToggle.innerHTML = theme === 'dark' ? '&#x2600; Light' : '&#x263E; Dark';
+      if (state.lastRenderPayload) {
+        renderCurrentPayload(state.lastRenderPayload);
+      }
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem(CONFIG.STORAGE_KEYS.THEME);
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      applyTheme(saved || (prefersDark ? 'dark' : 'light'));
+    }
+
+    function syncControlButtons() {
+      dom.unitMetricBtn.classList.toggle('active', state.units === 'metric');
+      dom.unitEnglishBtn.classList.toggle('active', state.units === 'english');
+      dom.tzLocalBtn.classList.toggle('active', state.timeZone === 'lst_ldt');
+      dom.tzUtcBtn.classList.toggle('active', state.timeZone === 'gmt');
+
+      dom.tabButtons.forEach(btn => {
+        const active = btn.dataset.view === state.view;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', String(active));
+      });
+
+      dom.toolbarPast.classList.toggle('hidden', state.view !== 'past');
+      dom.toolbarFuture.classList.toggle('hidden', state.view !== 'future');
+      dom.residualSection.classList.toggle('section-hidden', state.view !== 'past');
+      dom.hiloSection.classList.toggle('section-hidden', state.view === 'past');
+      dom.smartForecastToggle.checked = state.smartForecastEnabled;
+    }
+
+    function initDefaultPastDates() {
+      const nowMs = getNowDisplayMs();
+      const todayYmd = formatDisplayMs(nowMs, 'YYYY-MM-DD');
+      const startYmd = formatDisplayMs(addDaysMs(ymdToMs(todayYmd), -(state.pastDaysPreset - 1)), 'YYYY-MM-DD');
+      state.pastStartStr = startYmd;
+      state.pastEndStr = todayYmd;
+      dom.pastStartDate.value = startYmd;
+      dom.pastEndDate.value = todayYmd;
+      dom.pastEndDate.max = todayYmd;
+    }
+
+    /* =========================================================================
+       8. STATION LIST LOADING & SEARCHABLE DROPDOWN
+       ========================================================================= */
+    async function loadStations() {
+      try {
+        const res = await fetchJsonWithRetry(CONFIG.API_STATIONS_URL, null);
+        const list = (res.data && (res.data.stations || res.data.stationList)) || [];
+        state.stations = list
+          .filter(s => s && s.id && s.name)
+          .sort((a, b) => a.name.localeCompare(b.name));
+
+        state.stationMap.clear();
+        for (const st of state.stations) state.stationMap.set(String(st.id), st);
+
+        // Select saved station or fallback to default
+        if (!state.stationMap.has(state.currentStationId)) {
+          state.currentStationId = CONFIG.DEFAULT_STATION_ID;
+        }
+        state.currentStation = state.stationMap.get(state.currentStationId) || {
+          id: state.currentStationId,
+          name: 'San Francisco',
+          state: 'CA',
+          tidal: true,
+          greatlakes: false,
+          timezonecorr: -8,
+          observedst: true
+        };
+        updateStationHeaderUI();
+      } catch (err) {
+        addAlert('warning', `Could not load full NOAA station directory (${err.message}). Continuing with station ${state.currentStationId}.`);
+        state.currentStation = {
+          id: state.currentStationId,
+          name: state.currentStationId === CONFIG.DEFAULT_STATION_ID ? 'San Francisco' : `Station ${state.currentStationId}`,
+          state: state.currentStationId === CONFIG.DEFAULT_STATION_ID ? 'CA' : '',
+          tidal: true,
+          greatlakes: false,
+          timezonecorr: state.currentStationId === CONFIG.DEFAULT_STATION_ID ? -8 : 0,
+          observedst: true
+        };
+        updateStationHeaderUI();
+      }
+    }
+
+    function formatStationLabel(st) {
+      if (!st) return '';
+      return `${st.name}${st.state ? ', ' + st.state : ''} (${st.id})`;
+    }
+
+    function updateStationHeaderUI() {
+      const st = state.currentStation;
+      dom.stationSearchInput.value = formatStationLabel(st);
+      const coords = (st.lat && st.lng) ? ` · ${Number(st.lat).toFixed(3)}°, ${Number(st.lng).toFixed(3)}°` : '';
+      const kind = st.greatlakes ? 'Great Lakes (Non-Tidal)' : (st.tidal === false ? 'Non-Tidal' : 'Tidal Water Level Station');
+      dom.stationHeaderSubtitle.textContent = `${formatStationLabel(st)} · ${kind}${coords}`;
+      dom.datumBadge.textContent = `Datum: ${getDatumForStation(st)}`;
+    }
+
+    function renderStationDropdown(query) {
+      const q = (query || '').trim().toLowerCase();
+      let matches = state.stations;
+      if (q) {
+        matches = state.stations.filter(s =>
+          String(s.id).toLowerCase().includes(q) ||
+          (s.name && s.name.toLowerCase().includes(q)) ||
+          (s.state && s.state.toLowerCase().includes(q))
+        );
+      }
+
+      const shown = matches.slice(0, 60);
+      dom.stationDropdown.innerHTML = '';
+      state.dropdownIndex = -1;
+
+      if (shown.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'station-option';
+        empty.style.color = 'var(--text-soft)';
+        empty.textContent = 'No matching NOAA water-level stations found.';
+        dom.stationDropdown.appendChild(empty);
+      } else {
+        for (const st of shown) {
+          const item = document.createElement('div');
+          item.className = 'station-option' + (String(st.id) === state.currentStationId ? ' selected' : '');
+          item.setAttribute('role', 'option');
+          item.dataset.id = st.id;
+
+          const left = document.createElement('div');
+          left.textContent = `${st.name}${st.state ? ', ' + st.state : ''}`;
+          if (st.greatlakes) {
+            const tag = document.createElement('span');
+            tag.className = 'station-tag';
+            tag.textContent = 'Great Lakes';
+            left.appendChild(tag);
+          }
+
+          const right = document.createElement('span');
+          right.className = 'station-option-sub tabular';
+          right.textContent = `#${st.id}`;
+
+          item.appendChild(left);
+          item.appendChild(right);
+          item.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            selectStation(String(st.id));
+          });
+          dom.stationDropdown.appendChild(item);
+        }
+      }
+
+      dom.stationDropdown.classList.add('open');
+      dom.stationSearchInput.setAttribute('aria-expanded', 'true');
+    }
+
+    function closeStationDropdown(restoreInput = true) {
+      dom.stationDropdown.classList.remove('open');
+      dom.stationSearchInput.setAttribute('aria-expanded', 'false');
+      if (restoreInput && state.currentStation) {
+        dom.stationSearchInput.value = formatStationLabel(state.currentStation);
+      }
+    }
+
+    function selectStation(stationId) {
+      const st = state.stationMap.get(stationId);
+      if (!st) return;
+      state.currentStationId = stationId;
+      state.currentStation = st;
+      state.inferredOffsetMinutes = null;
+      localStorage.setItem(CONFIG.STORAGE_KEYS.STATION_ID, stationId);
+      updateStationHeaderUI();
+      closeStationDropdown(false);
+      initDefaultPastDates();
+      refreshAllData();
+    }
+
+    /* =========================================================================
+       9. CORE DATA ORCHESTRATION & SUMMARY CALCULATIONS
+       ========================================================================= */
+    async function refreshAllData() {
+      if (state.abortController) state.abortController.abort();
+      state.abortController = new AbortController();
+      const { signal } = state.abortController;
+
+      clearAlerts();
+      setLoading(true, 'Fetching live data from NOAA CO-OPS…');
+      resetAutoRefreshClock();
+
+      const station = state.currentStation;
+      const datum = getDatumForStation(station);
+      const isTidal = !station?.greatlakes && station?.tidal !== false;
+
+      if (!isTidal) {
+        addAlert('info', `${formatStationLabel(station)} is a non-tidal / Great Lakes water level station (${datum} datum). Observed water levels are available, but astronomical tide predictions are not published by NOAA for this station.`);
+      }
+
+      const common = {
+        station: state.currentStationId,
+        datum,
+        units: state.units,
+        time_zone: state.timeZone
+      };
+
+      try {
+        // Always fetch TODAY's observed + next 48h HILO so summary cards stay live across all tabs
+        const nowMsApprox = getNowDisplayMs();
+        const todayYmd = formatDisplayMs(nowMsApprox, 'YYYYMMDD');
+        const plus2Ymd = formatDisplayMs(addDaysMs(nowMsApprox, 2), 'YYYYMMDD');
+
+        const summaryObsPromise = fetchJsonWithRetry(
+          buildNoaaUrl({ ...common, product: 'water_level', date: 'today' }),
+          signal,
+          (a, d) => setLoading(true, `Retrying NOAA connection (${a}/${CONFIG.RETRY_MAX_ATTEMPTS - 1}) in ${d / 1000}s…`)
+        );
+
+        const summaryHiloPromise = isTidal
+          ? fetchJsonWithRetry(
+              buildNoaaUrl({
+                ...common,
+                product: 'predictions',
+                interval: 'hilo',
+                begin_date: todayYmd,
+                end_date: plus2Ymd
+              }),
+              signal
+            )
+          : Promise.resolve({ data: { predictions: [] } });
+
+        const [summaryObsRes, summaryHiloRes] = await Promise.all([summaryObsPromise, summaryHiloPromise]);
+
+        const todayObs = extractSeries(summaryObsRes.data?.data);
+        const upcomingHilo = extractHilo(summaryHiloRes.data?.predictions);
+
+        // If station metadata lacked timezonecorr, infer local offset from live latest reading
+        if (state.timeZone === 'lst_ldt' && (!station || typeof station.timezonecorr !== 'number') && todayObs.length > 0) {
+          const latest = todayObs[todayObs.length - 1];
+          const deltaMin = (latest.x - Date.now()) / 60000;
+          if (Math.abs(deltaMin) <= 15 * 60) {
+            state.inferredOffsetMinutes = Math.round(deltaMin / 30) * 30;
+          }
+        }
+
+        const nowMs = getNowDisplayMs();
+        updateSummaryCards({ todayObs, upcomingHilo, nowMs, obsError: summaryObsRes.apiError, isTidal });
+
+        // Fetch view-specific datasets
+        let payload = null;
+        if (state.view === 'today') {
+          payload = await loadTodayView({ common, todayObs, upcomingHilo, nowMs, isTidal, obsError: summaryObsRes.apiError, signal });
+        } else if (state.view === 'past') {
+          payload = await loadPastView({ common, isTidal, signal });
+        } else {
+          payload = await loadFutureView({ common, nowMs, isTidal, signal });
+        }
+
+        state.lastRenderPayload = payload;
+        renderCurrentPayload(payload);
+
+        state.lastUpdatedAt = new Date();
+        dom.lastUpdatedText.textContent = `Last updated: ${state.lastUpdatedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+        addAlert('error', `Failed to retrieve NOAA data: ${err.message}`, {
+          label: 'Retry Now',
+          onClick: () => refreshAllData()
+        });
+        showEmptyState('Unable to Reach NOAA API', 'Check your internet connection or try refreshing in a moment. NOAA CO-OPS may be temporarily unavailable.');
+      } finally {
+        if (!signal.aborted) setLoading(false);
+      }
+    }
+
+    function extractSeries(rawRows) {
+      if (!Array.isArray(rawRows)) return [];
+      return rawRows
+        .map(r => ({ t: r.t, x: parseNoaaTime(r.t), y: Number.parseFloat(r.v) }))
+        .filter(r => Number.isFinite(r.x) && Number.isFinite(r.y))
+        .sort((a, b) => a.x - b.x);
+    }
+
+    function extractHilo(rawRows) {
+      if (!Array.isArray(rawRows)) return [];
+      return rawRows
+        .map(r => ({ t: r.t, x: parseNoaaTime(r.t), y: Number.parseFloat(r.v), type: r.type }))
+        .filter(r => Number.isFinite(r.x) && Number.isFinite(r.y))
+        .sort((a, b) => a.x - b.x);
+    }
+
+    function updateSummaryCards({ todayObs, upcomingHilo, nowMs, obsError, isTidal }) {
+      const tz = getTzLabel();
+      const datum = getDatumForStation(state.currentStation);
+
+      // 1. Current Water Level
+      if (todayObs.length > 0) {
+        const latest = todayObs[todayObs.length - 1];
+        dom.cardCurrentVal.textContent = formatHeight(latest.y);
+        dom.cardCurrentTag.textContent = datum;
+        dom.cardCurrentMeta.textContent = `${formatDisplayMs(latest.x, 'HH:mm')} ${tz} (${formatRelativeDuration(latest.x - nowMs)})`;
+      } else {
+        dom.cardCurrentVal.textContent = 'No data';
+        dom.cardCurrentTag.textContent = datum;
+        dom.cardCurrentMeta.textContent = obsError || 'No observed readings today';
+      }
+
+      // 2. Trend (compare latest observation with reading ~18-36 min prior)
+      if (todayObs.length >= 2) {
+        const latest = todayObs[todayObs.length - 1];
+        let prev = todayObs[todayObs.length - 2];
+        for (let i = todayObs.length - 2; i >= 0; i--) {
+          const dtMin = (latest.x - todayObs[i].x) / 60000;
+          if (dtMin >= 18) { prev = todayObs[i]; break; }
+          prev = todayObs[i];
+        }
+        const dtHours = (latest.x - prev.x) / 3600000;
+        const rate = dtHours > 0 ? (latest.y - prev.y) / dtHours : 0;
+        const threshold = state.units === 'metric' ? 0.02 : 0.06;
+
+        dom.cardTrendVal.className = 'summary-card-val tabular';
+        if (rate > threshold) {
+          dom.cardTrendVal.textContent = '▲ Rising';
+          dom.cardTrendVal.classList.add('trend-up');
+        } else if (rate < -threshold) {
+          dom.cardTrendVal.textContent = '▼ Falling';
+          dom.cardTrendVal.classList.add('trend-down');
+        } else {
+          dom.cardTrendVal.textContent = '● Steady';
+          dom.cardTrendVal.classList.add('trend-flat');
+        }
+        dom.cardTrendMeta.textContent = `${formatSignedHeight(rate)}/hr over ${Math.round(dtHours * 60)} min`;
+      } else {
+        dom.cardTrendVal.className = 'summary-card-val tabular';
+        dom.cardTrendVal.textContent = '—';
+        dom.cardTrendMeta.textContent = 'Insufficient readings';
+      }
+
+      // 3 & 4. Next High & Next Low Tide
+      const futureHilo = upcomingHilo.filter(p => p.x >= nowMs);
+      const nextHigh = futureHilo.find(p => p.type === 'H');
+      const nextLow = futureHilo.find(p => p.type === 'L');
+
+      if (!isTidal) {
+        dom.cardNextHighVal.textContent = 'N/A';
+        dom.cardNextHighMeta.textContent = 'Non-tidal station';
+        dom.cardNextLowVal.textContent = 'N/A';
+        dom.cardNextLowMeta.textContent = 'Non-tidal station';
+      } else {
+        if (nextHigh) {
+          dom.cardNextHighVal.textContent = formatHeight(nextHigh.y);
+          dom.cardNextHighMeta.textContent = `${formatDisplayMs(nextHigh.x, 'MMM DD HH:mm')} ${tz} (${formatRelativeDuration(nextHigh.x - nowMs)})`;
+        } else {
+          dom.cardNextHighVal.textContent = '—';
+          dom.cardNextHighMeta.textContent = 'Unavailable';
+        }
+        if (nextLow) {
+          dom.cardNextLowVal.textContent = formatHeight(nextLow.y);
+          dom.cardNextLowMeta.textContent = `${formatDisplayMs(nextLow.x, 'MMM DD HH:mm')} ${tz} (${formatRelativeDuration(nextLow.x - nowMs)})`;
+        } else {
+          dom.cardNextLowVal.textContent = '—';
+          dom.cardNextLowMeta.textContent = 'Unavailable';
+        }
+      }
+
+      // 5. Today's Min / Max (observed)
+      if (todayObs.length > 0) {
+        let minP = todayObs[0], maxP = todayObs[0];
+        for (const p of todayObs) {
+          if (p.y < minP.y) minP = p;
+          if (p.y > maxP.y) maxP = p;
+        }
+        dom.cardMinMaxVal.textContent = `${minP.y.toFixed(2)} / ${maxP.y.toFixed(2)} ${getUnitLabel()}`;
+        dom.cardMinMaxMeta.textContent = `Min ${formatDisplayMs(minP.x, 'HH:mm')} · Max ${formatDisplayMs(maxP.x, 'HH:mm')} ${tz}`;
+      } else {
+        dom.cardMinMaxVal.textContent = '—';
+        dom.cardMinMaxMeta.textContent = 'No observed data today';
+      }
+    }
+
+    /* =========================================================================
+       10. VIEW LOADERS (TODAY / PAST / FUTURE)
+       ========================================================================= */
+    async function loadTodayView({ common, todayObs, upcomingHilo, nowMs, isTidal, obsError, signal }) {
+      let todayPred = [];
+      let predError = null;
+
+      if (isTidal) {
+        const predRes = await fetchJsonWithRetry(
+          buildNoaaUrl({ ...common, product: 'predictions', date: 'today', interval: '6' }),
+          signal
+        );
+        if (predRes.apiError) predError = predRes.apiError;
+        else todayPred = extractSeries(predRes.data?.predictions);
+      }
+
+      if (obsError && todayPred.length > 0) {
+        addAlert('warning', `Observed water levels unavailable today (${obsError}). Displaying official predictions only.`);
+      } else if (predError && todayObs.length > 0) {
+        addAlert('warning', `Tide predictions unavailable (${predError}). Displaying observed water levels only.`);
+      }
+
+      const todayPrefix = formatDisplayMs(nowMs, 'YYYY-MM-DD');
+      const todayHilo = upcomingHilo.filter(p => p.t.startsWith(todayPrefix));
+
+      return {
+        view: 'today',
+        nowMs,
+        obs: todayObs,
+        pred: todayPred,
+        hilo: todayHilo,
+        allUpcomingHilo: upcomingHilo
+      };
+    }
+
+    async function loadPastView({ common, isTidal, signal }) {
+      if (!state.pastStartStr || !state.pastEndStr) initDefaultPastDates();
+
+      const startMs = ymdToMs(state.pastStartStr);
+      const endMs = ymdToMs(state.pastEndStr);
+
+      if (startMs > endMs) {
+        addAlert('error', 'Start date must be on or before end date.');
+        return { view: 'past', obs: [], pred: [], residual: [] };
+      }
+
+      const spanDays = Math.round((endMs - startMs) / 86400000) + 1;
+      if (spanDays > CONFIG.MAX_CUSTOM_PAST_DAYS) {
+        addAlert('warning', `Date range capped at ${CONFIG.MAX_CUSTOM_PAST_DAYS} days to respect NOAA API bandwidth. Please select a shorter range.`);
+        return { view: 'past', obs: [], pred: [], residual: [] };
+      }
+
+      const obsResult = await fetchChunkedProduct({
+        baseParams: { ...common, product: 'water_level' },
+        startMs,
+        endMs,
+        maxChunkDays: CONFIG.MAX_WATER_LEVEL_CHUNK_DAYS,
+        signal,
+        onProgress: msg => setLoading(true, msg)
+      });
+
+      let predResult = { rows: [], softErrors: [], chunkCount: 0 };
+      if (isTidal) {
+        predResult = await fetchChunkedProduct({
+          baseParams: { ...common, product: 'predictions', interval: '6' },
+          startMs,
+          endMs,
+          maxChunkDays: 180,
+          signal,
+          onProgress: msg => setLoading(true, msg)
+        });
+      }
+
+      if (obsResult.softErrors.length > 0 && obsResult.rows.length > 0) {
+        addAlert('warning', `Some date chunks had missing observed data (${obsResult.softErrors[0]}). Showing available records.`);
+      } else if (obsResult.rows.length === 0 && obsResult.softErrors.length > 0) {
+        addAlert('warning', `Observed water levels: ${obsResult.softErrors[0]}`);
+      }
+
+      if (predResult.softErrors.length > 0 && isTidal) {
+        addAlert('warning', `Predictions notice: ${predResult.softErrors[0]}`);
+      }
+
+      // Compute aligned residual = Observed - Predicted
+      const predByTime = new Map(predResult.rows.map(p => [p.t, p.y]));
+      const residual = [];
+      for (const o of obsResult.rows) {
+        if (predByTime.has(o.t)) {
+          residual.push({
+            t: o.t,
+            x: o.x,
+            y: Number((o.y - predByTime.get(o.t)).toFixed(4)),
+            obs: o.y,
+            pred: predByTime.get(o.t)
+          });
+        }
+      }
+
+      return {
+        view: 'past',
+        obs: obsResult.rows,
+        pred: predResult.rows,
+        residual,
+        spanDays,
+        chunkCount: obsResult.chunkCount
+      };
+    }
+
+    async function loadFutureView({ common, nowMs, isTidal, signal }) {
+      if (!isTidal) {
+        return { view: 'future', nowMs, pred: [], hilo: [], smart: null };
+      }
+
+      const startDayMs = ymdToMs(formatDisplayMs(nowMs, 'YYYY-MM-DD'));
+      const endDayMs = addDaysMs(startDayMs, state.futureDays);
+      const beginStr = formatDisplayMs(startDayMs, 'YYYYMMDD');
+      const endStr = formatDisplayMs(endDayMs, 'YYYYMMDD');
+
+      const predPromise = fetchJsonWithRetry(
+        buildNoaaUrl({
+          ...common,
+          product: 'predictions',
+          interval: '6',
+          begin_date: beginStr,
+          end_date: endStr
+        }),
+        signal
+      );
+
+      const hiloPromise = fetchJsonWithRetry(
+        buildNoaaUrl({
+          ...common,
+          product: 'predictions',
+          interval: 'hilo',
+          begin_date: beginStr,
+          end_date: endStr
+        }),
+        signal
+      );
+
+      // For Smart Forecast: fetch yesterday..today obs + pred so 6h lookback works even just past midnight
+      const yesterdayStr = formatDisplayMs(addDaysMs(startDayMs, -1), 'YYYYMMDD');
+      const todayStr = beginStr;
+
+      const recentObsPromise = state.smartForecastEnabled
+        ? fetchJsonWithRetry(buildNoaaUrl({ ...common, product: 'water_level', begin_date: yesterdayStr, end_date: todayStr }), signal)
+        : Promise.resolve({ data: { data: [] } });
+
+      const recentPredPromise = state.smartForecastEnabled
+        ? fetchJsonWithRetry(buildNoaaUrl({ ...common, product: 'predictions', interval: '6', begin_date: yesterdayStr, end_date: todayStr }), signal)
+        : Promise.resolve({ data: { predictions: [] } });
+
+      const [predRes, hiloRes, recentObsRes, recentPredRes] = await Promise.all([
+        predPromise, hiloPromise, recentObsPromise, recentPredPromise
+      ]);
+
+      if (predRes.apiError) addAlert('warning', `Official predictions: ${predRes.apiError}`);
+      if (hiloRes.apiError) addAlert('warning', `High/Low markers: ${hiloRes.apiError}`);
+
+      const horizonEndMs = nowMs + state.futureDays * 86400000;
+      const allPred = extractSeries(predRes.data?.predictions);
+      const pred = allPred.filter(p => p.x >= nowMs - 3600000 && p.x <= horizonEndMs);
+      const hilo = extractHilo(hiloRes.data?.predictions).filter(p => p.x >= nowMs && p.x <= horizonEndMs);
+
+      let smart = null;
+      if (state.smartForecastEnabled) {
+        const recentObs = extractSeries(recentObsRes.data?.data);
+        const recentPred = extractSeries(recentPredRes.data?.predictions);
+        smart = computeSmartForecast(allPred, nowMs, recentObs, recentPred);
+        if (!smart) {
+          addAlert('info', 'Smart Forecast could not be computed because no recent observed water level readings were found in the last 6 hours.');
+        }
+      }
+
+      return { view: 'future', nowMs, pred, hilo, smart };
+    }
+
+    function computeSmartForecast(allPred, nowMs, recentObs, recentPred) {
+      const lookbackStart = nowMs - CONFIG.SMART_FORECAST_LOOKBACK_HOURS * 3600000;
+      const predMap = new Map(recentPred.map(p => [p.t, p.y]));
+
+      const residuals = [];
+      for (const o of recentObs) {
+        if (o.x >= lookbackStart && o.x <= nowMs && predMap.has(o.t)) {
+          residuals.push(o.y - predMap.get(o.t));
+        }
+      }
+      if (residuals.length === 0) return null;
+
+      const meanResidual = residuals.reduce((acc, v) => acc + v, 0) / residuals.length;
+      const horizonEnd = nowMs + CONFIG.SMART_FORECAST_HORIZON_HOURS * 3600000;
+
+      const points = allPred
+        .filter(p => p.x >= nowMs && p.x <= horizonEnd)
+        .map(p => ({
+          t: p.t,
+          x: p.x,
+          y: Number((p.y + meanResidual).toFixed(4))
+        }));
+
+      if (points.length === 0) return null;
+      return {
+        points,
+        meanResidual,
+        sampleCount: residuals.length
+      };
+    }
+
+    /* =========================================================================
+       11. CHART RENDERING (Chart.js + Zoom/Pan + Residual + HiLo Table)
+       ========================================================================= */
+    function destroyCharts() {
+      if (mainChart) { mainChart.destroy(); mainChart = null; }
+      if (residualChart) { residualChart.destroy(); residualChart = null; }
+    }
+
+    function buildCommonChartOptions({ yLabel, nowMs, showNow, isMultiDay, tooltipExtra }) {
+      const textMuted = getCssVar('--text-muted');
+      const gridColor = getCssVar('--grid-color');
+      const nowColor = getCssVar('--now-color');
+      const tz = getTzLabel();
+      const unit = getUnitLabel();
+
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 250 },
+        interaction: {
+          mode: 'nearest',
+          axis: 'x',
+          intersect: false
+        },
+        scales: {
+          x: {
+            type: 'linear',
+            grid: { color: gridColor },
+            ticks: {
+              color: textMuted,
+              maxRotation: 0,
+              autoSkipPadding: 20,
+              callback(val) {
+                const span = this.max - this.min;
+                if (span <= 36 * 3600000 && !isMultiDay) {
+                  return formatDisplayMs(val, 'HH:mm');
+                }
+                if (span <= 4 * 86400000) {
+                  return formatDisplayMs(val, 'MMM DD HH:mm');
+                }
+                return formatDisplayMs(val, 'MMM DD');
+              }
+            }
+          },
+          y: {
+            grid: { color: gridColor },
+            ticks: {
+              color: textMuted,
+              callback: v => `${Number(v).toFixed(2)} ${unit}`
+            },
+            title: {
+              display: true,
+              text: yLabel,
+              color: textMuted,
+              font: { size: 12, weight: '600' }
+            }
+          }
+        },
+        plugins: {
+          legend: {
+            display: true,
+            position: 'top',
+            labels: {
+              color: textMuted,
+              usePointStyle: true,
+              boxWidth: 10,
+              padding: 16
+            }
+          },
+          tooltip: {
+            padding: 10,
+            cornerRadius: 8,
+            callbacks: {
+              title(items) {
+                if (!items.length) return '';
+                return `${formatDisplayMs(items[0].parsed.x, 'full')} ${tz}`;
+              },
+              label(ctx) {
+                const raw = ctx.raw || {};
+                const valStr = `${ctx.parsed.y.toFixed(3)} ${unit}`;
+                if (raw.type === 'H') return `High Tide: ${valStr}`;
+                if (raw.type === 'L') return `Low Tide: ${valStr}`;
+                return `${ctx.dataset.label}: ${valStr}`;
+              },
+              afterBody: tooltipExtra || undefined
+            }
+          },
+          zoom: {
+            pan: {
+              enabled: true,
+              mode: 'x'
+            },
+            zoom: {
+              wheel: { enabled: true },
+              pinch: { enabled: true },
+              mode: 'x'
+            }
+          },
+          nowLine: {
+            enabled: Boolean(showNow && Number.isFinite(nowMs)),
+            xValue: nowMs,
+            color: nowColor,
+            label: 'NOW'
+          }
+        }
+      };
+    }
+
+    function renderCurrentPayload(payload) {
+      destroyCharts();
+      hideEmptyState();
+      dom.smartForecastNotice.classList.remove('visible');
+
+      const obsColor = getCssVar('--obs-color');
+      const obsFill = getCssVar('--obs-fill');
+      const predColor = getCssVar('--pred-color');
+      const smartColor = getCssVar('--smart-color');
+      const highColor = getCssVar('--high-color');
+      const lowColor = getCssVar('--low-color');
+      const datum = getDatumForStation(state.currentStation);
+      const tz = getTzLabel();
+      const unit = getUnitLabel();
+
+      if (payload.view === 'today') {
+        dom.chartTitle.textContent = `Today's Water Level & Tide Prediction (${formatDisplayMs(payload.nowMs, 'MMM DD')})`;
+        dom.chartSubtitle.textContent = `Observed 6-minute water level (00:00–now) overlaid with full-day NOAA prediction (${tz}, ${datum})`;
+
+        const datasets = [];
+        if (payload.pred.length > 0) {
+          datasets.push({
+            label: 'Official Prediction',
+            data: payload.pred,
+            borderColor: predColor,
+            backgroundColor: 'transparent',
+            borderWidth: 2,
+            borderDash: [6, 4],
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.25
+          });
+        }
+        if (payload.obs.length > 0) {
+          datasets.push({
+            label: 'Observed Water Level',
+            data: payload.obs,
+            borderColor: obsColor,
+            backgroundColor: obsFill,
+            borderWidth: 2.5,
+            fill: true,
+            pointRadius: 0,
+            pointHoverRadius: 5,
+            tension: 0.15
+          });
+        }
+
+        if (datasets.length === 0) {
+          showEmptyState('No data for today', 'NOAA returned neither observed water levels nor tide predictions for this station today.');
+          dom.chartPointCount.textContent = '';
+        } else {
+          const allX = [...payload.obs, ...payload.pred].map(p => p.x);
+          const minX = Math.min(...allX);
+          const maxX = Math.max(...allX);
+          const opts = buildCommonChartOptions({
+            yLabel: `Water Level (${unit}, ${datum})`,
+            nowMs: payload.nowMs,
+            showNow: true,
+            isMultiDay: false
+          });
+          opts.scales.x.min = minX;
+          opts.scales.x.max = maxX;
+
+          mainChart = new Chart(document.getElementById('mainChart'), {
+            type: 'line',
+            data: { datasets },
+            options: opts
+          });
+          dom.chartPointCount.textContent = `${payload.obs.length} observed · ${payload.pred.length} predicted points`;
+        }
+
+        dom.hiloTitle.textContent = "Today's High & Low Tides";
+        dom.hiloSubtitle.textContent = `Official NOAA harmonic extrema (${tz}, ${datum})`;
+        renderHiloTable(payload.hilo, payload.nowMs);
+      }
+
+      else if (payload.view === 'past') {
+        dom.chartTitle.textContent = `Historical Water Levels (${state.pastStartStr} to ${state.pastEndStr})`;
+        dom.chartSubtitle.textContent = `Observed vs. predicted water level over ${payload.spanDays || 0} days${payload.chunkCount > 1 ? ` (fetched in ${payload.chunkCount} NOAA chunks)` : ''} (${tz}, ${datum})`;
+
+        const datasets = [];
+        if (payload.pred.length > 0) {
+          datasets.push({
+            label: 'Official Prediction',
+            data: payload.pred,
+            borderColor: predColor,
+            borderWidth: 1.75,
+            borderDash: [5, 4],
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.2
+          });
+        }
+        if (payload.obs.length > 0) {
+          datasets.push({
+            label: 'Observed Water Level',
+            data: payload.obs,
+            borderColor: obsColor,
+            backgroundColor: obsFill,
+            borderWidth: 2,
+            fill: false,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.1
+          });
+        }
+
+        if (datasets.length === 0) {
+          showEmptyState('No historical data found', 'NOAA has no water level or prediction records for this station and date range. Try a more recent range or another station.');
+          dom.chartPointCount.textContent = '';
+          dom.residualStats.innerHTML = '';
+        } else {
+          const residualMap = new Map(payload.residual.map(r => [r.x, r.y]));
+          const opts = buildCommonChartOptions({
+            yLabel: `Water Level (${unit}, ${datum})`,
+            showNow: false,
+            isMultiDay: (payload.spanDays || 1) > 1,
+            tooltipExtra(items) {
+              if (!items.length) return '';
+              const r = residualMap.get(items[0].parsed.x);
+              return Number.isFinite(r) ? `Residual (Obs − Pred): ${formatSignedHeight(r, 3)}` : '';
+            }
+          });
+
+          mainChart = new Chart(document.getElementById('mainChart'), {
+            type: 'line',
+            data: { datasets },
+            options: opts
+          });
+          dom.chartPointCount.textContent = `${payload.obs.length.toLocaleString()} observed · ${payload.pred.length.toLocaleString()} predicted points`;
+          renderResidualChart(payload.residual, payload.spanDays);
+        }
+      }
+
+      else if (payload.view === 'future') {
+        dom.chartTitle.textContent = `Tide Predictions — Next ${state.futureDays} Day${state.futureDays > 1 ? 's' : ''}`;
+        dom.chartSubtitle.textContent = `Official NOAA harmonic predictions with High/Low markers (${tz}, ${datum})`;
+
+        const datasets = [];
+        if (payload.pred.length > 0) {
+          datasets.push({
+            label: 'Official NOAA Prediction',
+            data: payload.pred,
+            borderColor: obsColor,
+            backgroundColor: obsFill,
+            borderWidth: 2.2,
+            fill: true,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.3
+          });
+        }
+
+        if (state.smartForecastEnabled && payload.smart && payload.smart.points.length > 0) {
+          datasets.push({
+            label: 'Smart Forecast — Experimental (24h)',
+            data: payload.smart.points,
+            borderColor: smartColor,
+            backgroundColor: 'transparent',
+            borderWidth: 2.5,
+            borderDash: [7, 4],
+            pointRadius: 0,
+            pointHoverRadius: 5,
+            tension: 0.25
+          });
+          dom.smartForecastNotice.classList.add('visible');
+          dom.smartForecastStats.textContent = ` Applied offset: ${formatSignedHeight(payload.smart.meanResidual, 3)} (averaged over ${payload.smart.sampleCount} paired 6-min readings from the past ${CONFIG.SMART_FORECAST_LOOKBACK_HOURS} hours).`;
+        }
+
+        const highs = payload.hilo.filter(p => p.type === 'H');
+        const lows = payload.hilo.filter(p => p.type === 'L');
+
+        if (highs.length > 0) {
+          datasets.push({
+            label: 'High Tide (H)',
+            data: highs,
+            showLine: false,
+            borderColor: highColor,
+            backgroundColor: highColor,
+            pointStyle: 'triangle',
+            pointRadius: 7,
+            pointHoverRadius: 9
+          });
+        }
+        if (lows.length > 0) {
+          datasets.push({
+            label: 'Low Tide (L)',
+            data: lows,
+            showLine: false,
+            borderColor: lowColor,
+            backgroundColor: lowColor,
+            pointStyle: 'triangle',
+            pointRotation: 180,
+            pointRadius: 7,
+            pointHoverRadius: 9
+          });
+        }
+
+        if (datasets.length === 0) {
+          showEmptyState('No tide predictions available', 'NOAA does not publish future astronomical tide predictions for this station (for example, Great Lakes or non-tidal stations).');
+          dom.chartPointCount.textContent = '';
+        } else {
+          const opts = buildCommonChartOptions({
+            yLabel: `Predicted Tide (${unit}, ${datum})`,
+            nowMs: payload.nowMs,
+            showNow: true,
+            isMultiDay: state.futureDays > 1
+          });
+
+          mainChart = new Chart(document.getElementById('mainChart'), {
+            type: 'line',
+            data: { datasets },
+            options: opts
+          });
+          dom.chartPointCount.textContent = `${payload.pred.length} prediction points · ${payload.hilo.length} high/low markers`;
+        }
+
+        dom.hiloTitle.textContent = `Upcoming High & Low Tides (Next ${state.futureDays} Day${state.futureDays > 1 ? 's' : ''})`;
+        dom.hiloSubtitle.textContent = `Official NOAA harmonic extrema (${tz}, ${datum})`;
+        renderHiloTable(payload.hilo, payload.nowMs);
+      }
+    }
+
+    function renderResidualChart(residual, spanDays) {
+      const unit = getUnitLabel();
+      if (!residual || residual.length === 0) {
+        dom.residualStats.innerHTML = '<span class="stat-chip">No paired obs/pred data for residual</span>';
+        return;
+      }
+
+      const vals = residual.map(r => r.y);
+      const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+      const max = Math.max(...vals);
+      const min = Math.min(...vals);
+
+      dom.residualStats.innerHTML = `
+        <span class="stat-chip">Mean: <strong>${formatSignedHeight(mean, 3)}</strong></span>
+        <span class="stat-chip">Max: <strong>${formatSignedHeight(max, 3)}</strong></span>
+        <span class="stat-chip">Min: <strong>${formatSignedHeight(min, 3)}</strong></span>
+      `;
+
+      const posColor = getCssVar('--pos-res');
+      const negColor = getCssVar('--neg-res');
+      const opts = buildCommonChartOptions({
+        yLabel: `Residual (${unit})`,
+        showNow: false,
+        isMultiDay: (spanDays || 1) > 1
+      });
+      opts.plugins.legend.display = false;
+
+      residualChart = new Chart(document.getElementById('residualChart'), {
+        type: 'line',
+        data: {
+          datasets: [{
+            label: 'Residual (Obs − Pred)',
+            data: residual,
+            borderWidth: 1.8,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            fill: {
+              target: 'origin',
+              above: posColor.replace('0.72', '0.28'),
+              below: negColor.replace('0.72', '0.28')
+            },
+            segment: {
+              borderColor: ctx => ((ctx.p0.parsed.y + ctx.p1.parsed.y) >= 0 ? posColor : negColor)
+            }
+          }]
+        },
+        options: opts
+      });
+    }
+
+    function renderHiloTable(hilo, nowMs) {
+      const tz = getTzLabel();
+      if (!hilo || hilo.length === 0) {
+        dom.hiloTableBody.innerHTML = '<tr><td colspan="4" style="color:var(--text-soft);">No high/low tide predictions available for this period.</td></tr>';
+        return;
+      }
+      dom.hiloTableBody.innerHTML = hilo.map(item => {
+        const isHigh = item.type === 'H';
+        const pill = isHigh
+          ? '<span class="pill-high">▲ HIGH</span>'
+          : '<span class="pill-low">▼ LOW</span>';
+        return `
+          <tr>
+            <td>${pill}</td>
+            <td>${formatDisplayMs(item.x, 'full')} ${tz}</td>
+            <td><strong>${formatHeight(item.y)}</strong></td>
+            <td style="color:var(--text-soft);">${formatRelativeDuration(item.x - nowMs)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       12. AUTO-REFRESH TIMER (Every 6 Minutes)
+       ========================================================================= */
+    function resetAutoRefreshClock() {
+      state.nextRefreshAt = Date.now() + CONFIG.AUTO_REFRESH_MS;
+    }
+
+    function startAutoRefreshTicker() {
+      setInterval(() => {
+        const remainingMs = state.nextRefreshAt - Date.now();
+        if (remainingMs <= 0) {
+          refreshAllData();
+          return;
+        }
+        const totalSec = Math.ceil(remainingMs / 1000);
+        const m = Math.floor(totalSec / 60);
+        const s = pad2(totalSec % 60);
+        dom.refreshCountdown.textContent = `Auto-refresh: ${m}:${s}`;
+      }, 1000);
+    }
+
+    /* =========================================================================
+       13. EVENT LISTENERS & INITIALIZATION
+       ========================================================================= */
+    function bindEvents() {
+      // Refresh & Theme
+      dom.refreshBtn.addEventListener('click', () => refreshAllData());
+      dom.themeToggle.addEventListener('click', () => {
+        const curr = document.documentElement.getAttribute('data-theme');
+        applyTheme(curr === 'dark' ? 'light' : 'dark');
+      });
+
+      // Units toggle
+      [dom.unitMetricBtn, dom.unitEnglishBtn].forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.units === btn.dataset.units) return;
+          state.units = btn.dataset.units;
+          localStorage.setItem(CONFIG.STORAGE_KEYS.UNITS, state.units);
+          syncControlButtons();
+          refreshAllData();
+        });
+      });
+
+      // Time zone toggle
+      [dom.tzLocalBtn, dom.tzUtcBtn].forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.timeZone === btn.dataset.tz) return;
+          state.timeZone = btn.dataset.tz;
+          localStorage.setItem(CONFIG.STORAGE_KEYS.TIMEZONE, state.timeZone);
+          syncControlButtons();
+          initDefaultPastDates();
+          refreshAllData();
+        });
+      });
+
+      // View Tabs
+      dom.tabButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.view === btn.dataset.view) return;
+          state.view = btn.dataset.view;
+          syncControlButtons();
+          refreshAllData();
+        });
+      });
+
+      // PAST controls
+      dom.pastPresets.forEach(btn => {
+        btn.addEventListener('click', () => {
+          dom.pastPresets.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.pastDaysPreset = Number(btn.dataset.days);
+          initDefaultPastDates();
+          refreshAllData();
+        });
+      });
+
+      dom.pastApplyBtn.addEventListener('click', () => {
+        if (!dom.pastStartDate.value || !dom.pastEndDate.value) return;
+        dom.pastPresets.forEach(b => b.classList.remove('active'));
+        state.pastStartStr = dom.pastStartDate.value;
+        state.pastEndStr = dom.pastEndDate.value;
+        refreshAllData();
+      });
+
+      // FUTURE controls
+      dom.futurePresets.forEach(btn => {
+        btn.addEventListener('click', () => {
+          dom.futurePresets.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.futureDays = Number(btn.dataset.days);
+          refreshAllData();
+        });
+      });
+
+      dom.smartForecastToggle.addEventListener('change', () => {
+        state.smartForecastEnabled = dom.smartForecastToggle.checked;
+        refreshAllData();
+      });
+
+      // Reset Zoom buttons
+      dom.resetZoomBtn.addEventListener('click', () => {
+        if (mainChart && typeof mainChart.resetZoom === 'function') mainChart.resetZoom();
+      });
+      dom.resetResidualZoomBtn.addEventListener('click', () => {
+        if (residualChart && typeof residualChart.resetZoom === 'function') residualChart.resetZoom();
+      });
+
+      // Searchable Station Dropdown
+      dom.stationSearchInput.addEventListener('focus', () => {
+        dom.stationSearchInput.select();
+        renderStationDropdown('');
+      });
+
+      dom.stationSearchInput.addEventListener('input', (e) => {
+        renderStationDropdown(e.target.value);
+      });
+
+      dom.stationClearBtn.addEventListener('click', () => {
+        dom.stationSearchInput.value = '';
+        dom.stationSearchInput.focus();
+        renderStationDropdown('');
+      });
+
+      dom.stationSearchInput.addEventListener('keydown', (e) => {
+        const items = dom.stationDropdown.querySelectorAll('.station-option[data-id]');
+        if (!items.length) return;
+
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          state.dropdownIndex = Math.min(state.dropdownIndex + 1, items.length - 1);
+          highlightDropdownItem(items);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          state.dropdownIndex = Math.max(state.dropdownIndex - 1, 0);
+          highlightDropdownItem(items);
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          const target = items[state.dropdownIndex >= 0 ? state.dropdownIndex : 0];
+          if (target) selectStation(target.dataset.id);
+        } else if (e.key === 'Escape') {
+          closeStationDropdown(true);
+          dom.stationSearchInput.blur();
+        }
+      });
+
+      dom.stationSearchInput.addEventListener('blur', () => {
+        setTimeout(() => closeStationDropdown(true), 150);
+      });
+    }
+
+    function highlightDropdownItem(items) {
+      items.forEach((el, idx) => {
+        const active = idx === state.dropdownIndex;
+        el.classList.toggle('highlighted', active);
+        if (active) el.scrollIntoView({ block: 'nearest' });
+      });
+    }
+
+    async function bootstrap() {
+      initTheme();
+      syncControlButtons();
+      bindEvents();
+      await loadStations();
+      initDefaultPastDates();
+      startAutoRefreshTicker();
+      await refreshAllData();
+    }
+
+    bootstrap();
+  </script>
+</body>
+</html>
