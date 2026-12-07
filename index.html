@@ -19,7 +19,6 @@
 
   <style>
     :root {
-      /* Palet Utama: #4DDDFF + Putih */
       --cyan: #4DDDFF;
       --cyan-deep: #0284C7;
       --slb-blue: #0056B3;
@@ -33,15 +32,14 @@
       --border: #D5E4EE;
       --shadow: 0 6px 22px rgba(11, 37, 69, 0.06);
 
-      /* Color Code Khusus per Bagian */
-      --c-ringkasan: #10B981;  /* Emerald */
-      --c-klaim:     #E11D48;  /* Crimson Coral */
-      --c-peta:      #0284C7;  /* Ocean Cyan */
-      --c-grafik:    #7C3AED;  /* Violet */
-      --c-simulasi:  #D97706;  /* Gold Amber */
-      --c-prediksi:  #0D9488;  /* Deep Teal */
-      --c-h8:        #EA580C;  /* Orange */
-      --c-metode:    #2563EB;  /* Corporate Blue */
+      --c-ringkasan: #10B981;
+      --c-klaim:     #E11D48;
+      --c-peta:      #0284C7;
+      --c-grafik:    #7C3AED;
+      --c-simulasi:  #D97706;
+      --c-prediksi:  #0D9488;
+      --c-h8:        #EA580C;
+      --c-metode:    #2563EB;
 
       --header-h: 102px;
       --sidebar-w: 260px;
@@ -79,7 +77,6 @@
     }
     .mono { font-family: 'IBM Plex Mono', monospace; }
 
-    /* Format Rumus Matematika yang Rapi */
     .math-inline {
       font-family: 'IBM Plex Mono', monospace;
       font-size: 0.92em;
@@ -95,9 +92,7 @@
       font-size: 1.04em;
     }
 
-    /* ============================================================
-       1. HEADER 2-TINGKAT ALA SLB (KOTAK TEGAS & FORMAL)
-    ============================================================ */
+    /* 1. HEADER 2-TINGKAT ALA SLB */
     .slb-header {
       position: fixed;
       top: 0; left: 0; right: 0;
@@ -237,9 +232,7 @@
       display: inline-block;
     }
 
-    /* ============================================================
-       2. SIDEBAR KIRI TERPISAH (DEFAULT TERTUTUP)
-    ============================================================ */
+    /* 2. SIDEBAR KIRI TERPISAH */
     .side-nav {
       position: fixed;
       top: var(--header-h);
@@ -259,9 +252,7 @@
       box-shadow: 8px 0 28px rgba(0, 0, 0, 0.14);
     }
 
-    body.sidebar-open .side-nav {
-      transform: translateX(0);
-    }
+    body.sidebar-open .side-nav { transform: translateX(0); }
 
     .side-header {
       display: flex;
@@ -291,10 +282,7 @@
       justify-content: center;
       cursor: pointer;
     }
-    .side-close-btn:hover {
-      border-color: var(--cyan);
-      color: var(--text-main);
-    }
+    .side-close-btn:hover { border-color: var(--cyan); color: var(--text-main); }
 
     .side-link {
       display: flex;
@@ -310,11 +298,7 @@
       transition: all 0.2s ease;
     }
 
-    .side-link:hover {
-      background: var(--bg-subtle);
-      color: var(--text-main);
-    }
-
+    .side-link:hover { background: var(--bg-subtle); color: var(--text-main); }
     .side-link.active {
       background: var(--bg-subtle);
       color: var(--text-main);
@@ -334,9 +318,7 @@
       line-height: 1.5;
     }
 
-    /* ============================================================
-       3. AREA KONTEN UTAMA
-    ============================================================ */
+    /* 3. AREA KONTEN UTAMA */
     .page-wrapper {
       margin-top: var(--header-h);
       margin-left: 0;
@@ -344,9 +326,7 @@
     }
 
     @media (min-width: 961px) {
-      body.sidebar-open .page-wrapper {
-        margin-left: var(--sidebar-w);
-      }
+      body.sidebar-open .page-wrapper { margin-left: var(--sidebar-w); }
     }
 
     .hero-section {
@@ -440,10 +420,7 @@
       text-shadow: 0 2px 16px rgba(0, 0, 0, 0.45);
     }
 
-    .hero-headline span {
-      color: #4DDDFF;
-      font-weight: 400;
-    }
+    .hero-headline span { color: #4DDDFF; font-weight: 400; }
 
     .hero-lead {
       font-size: 1.05rem;
@@ -475,7 +452,6 @@
       border-radius: 0;
       transition: transform 0.15s ease, box-shadow 0.2s ease;
     }
-
     .btn-slb-primary:hover {
       transform: translateY(-2px);
       box-shadow: 0 8px 24px rgba(77, 221, 255, 0.45);
@@ -494,10 +470,7 @@
       border-radius: 0;
       transition: transform 0.15s ease;
     }
-
-    .btn-slb-white:hover {
-      transform: translateY(-2px);
-    }
+    .btn-slb-white:hover { transform: translateY(-2px); }
 
     .hero-team-strip {
       background: rgba(6, 18, 30, 0.58);
@@ -518,12 +491,7 @@
       margin-bottom: 8px;
     }
 
-    .team-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
+    .team-chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .team-chip {
       background: rgba(255, 255, 255, 0.12);
       border: 1px solid rgba(255, 255, 255, 0.28);
@@ -533,23 +501,13 @@
       font-weight: 500;
     }
 
-    /* ============================================================
-       4. BAND BAGIAN BERWARNA
-    ============================================================ */
+    /* 4. BAND BAGIAN BERWARNA */
     .section-band {
       padding: 58px 32px;
       border-top: 4px solid var(--sec-color, var(--cyan));
     }
-
-    .section-band:nth-of-type(even) {
-      background: var(--bg-subtle);
-    }
-
-    .section-inner {
-      max-width: 1160px;
-      margin: 0 auto;
-    }
-
+    .section-band:nth-of-type(even) { background: var(--bg-subtle); }
+    .section-inner { max-width: 1160px; margin: 0 auto; }
     .sec-header { margin-bottom: 28px; }
 
     .sec-badge {
@@ -620,11 +578,7 @@
       margin-bottom: 4px;
     }
 
-    .kpi-sub {
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      line-height: 1.45;
-    }
+    .kpi-sub { font-size: 0.82rem; color: var(--text-muted); line-height: 1.45; }
 
     .verdict-banner {
       background: color-mix(in srgb, var(--c-klaim) 10%, var(--bg-card));
@@ -676,13 +630,7 @@
       font-weight: 600;
     }
 
-    .subtab-bar {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
-    }
-
+    .subtab-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
     .subtab-btn {
       padding: 9px 14px;
       border-radius: 0;
@@ -694,7 +642,6 @@
       font-size: 0.82rem;
       cursor: pointer;
     }
-
     .subtab-btn.active {
       background: var(--c-grafik);
       color: #FFFFFF;
@@ -711,13 +658,7 @@
       line-height: 1.6;
     }
 
-    .preset-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 20px;
-    }
-
+    .preset-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
     .preset-btn {
       padding: 8px 14px;
       border-radius: 0;
@@ -729,10 +670,7 @@
       font-weight: 600;
       cursor: pointer;
     }
-    .preset-btn:hover {
-      background: var(--c-simulasi);
-      color: #FFFFFF;
-    }
+    .preset-btn:hover { background: var(--c-simulasi); color: #FFFFFF; }
 
     .calc-group { margin-bottom: 18px; }
     .calc-group label {
@@ -742,22 +680,10 @@
       font-weight: 500;
       margin-bottom: 6px;
     }
-    .calc-group input[type="range"] {
-      width: 100%;
-      accent-color: var(--c-simulasi);
-      cursor: pointer;
-    }
+    .calc-group input[type="range"] { width: 100%; accent-color: var(--c-simulasi); cursor: pointer; }
 
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.88rem;
-    }
-    th, td {
-      text-align: left;
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--border);
-    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border); }
     th {
       background: var(--bg-subtle);
       font-weight: 600;
@@ -773,7 +699,6 @@
       border-top: 2px solid var(--cyan);
       padding: 28px 32px;
     }
-
     .footer-inner {
       max-width: 1160px;
       margin: 0 auto;
@@ -783,13 +708,7 @@
       flex-wrap: wrap;
       gap: 16px;
     }
-
-    .footer-brand {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-
+    .footer-brand { display: flex; align-items: center; gap: 14px; }
     .footer-brand img {
       width: 40px;
       height: 40px;
@@ -1089,7 +1008,7 @@
       </div>
     </section>
 
-    <!-- 3. PETA INTERAKTIF (TERHUBUNG KE D3 GEOJSON) -->
+    <!-- 3. PETA INTERAKTIF -->
     <section id="sec-peta" class="section-band" style="--sec-color: var(--c-peta);">
       <div class="section-inner">
         <div class="sec-header">
@@ -1115,7 +1034,7 @@
       </div>
     </section>
 
-    <!-- 4. BUKTI GRAFIK (TERHUBUNG KE DATA D1, D3, D4, D5, D7, D10) -->
+    <!-- 4. BUKTI GRAFIK -->
     <section id="sec-grafik" class="section-band" style="--sec-color: var(--c-grafik);">
       <div class="section-inner">
         <div class="sec-header">
@@ -1133,7 +1052,7 @@
             <button class="subtab-btn" onclick="renderChart('sstchl', this)">5. SST (D4) &amp; Klorofil-a (D5)</button>
             <button class="subtab-btn" onclick="renderChart('pasut', this)">6. Stasiun Pasut (D1)</button>
           </div>
-          <div id="plotly-chart" style="width: 100%; height: 430px;"></div>
+          <div id="plotly-chart" style="width: 100%; height: 450px;"></div>
           <div class="guide-box" id="chart-guide"></div>
         </div>
       </div>
@@ -1459,10 +1378,10 @@
       subLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + current));
     });
 
-    // === 5. PETA INTERAKTIF LEAFLET + D3 GEOJSON ===
+    // === 5. PETA INTERAKTIF LEAFLET (OPENSTREETMAP BEBAS API KEY) ===
     const map = L.map('map').setView([-2.5, 96.0], 5);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; OpenStreetMap contributors'
+      attribution: '&copy; OpenStreetMap contributors'
     }).addTo(map);
 
     const geoLayerGroup = L.layerGroup().addTo(map);
@@ -1527,7 +1446,7 @@
       drawGeoLayer(val);
     }
 
-    // === 6. CACHE & LOADER SEMUA DATASET (D1, D3, D4, D5, D7, D10) ===
+    // === 6. CACHE & LOADER SEMUA DATASET ===
     const DATA = {};
 
     function extractRows(obj) {
@@ -1573,13 +1492,11 @@
 
       Object.assign(DATA, { geo, kpis, d3Monthly, d3Lag, d3Hov, d3Kelvin, d10, d1, d4, d5, d7 });
 
-      // Render Peta GeoJSON
       if (geo) {
         d3GeoJson = geo;
         drawGeoLayer('sla_anom19');
       }
 
-      // Update KPI & Tabel B3 dari data nyata
       if (kpis) {
         const flatVals = Object.entries(kpis);
         const slaEntry = flatVals.find(([k]) => /min|peak|sla/i.test(k) && typeof kpis[k] === 'number');
@@ -1617,7 +1534,7 @@
       renderChart('sla');
     }
 
-    // === 7. GRAFIK PLOTLY (DINAMIS DARI FOLDER /data/) ===
+    // === 7. GRAFIK PLOTLY ===
     let currentChartType = 'sla';
 
     function renderChart(type, btn) {
@@ -1636,41 +1553,59 @@
         paper_bgcolor: 'rgba(0,0,0,0)',
         plot_bgcolor: 'rgba(0,0,0,0)',
         font: { family: 'IBM Plex Sans, sans-serif', color: fontColor },
-        margin: { t: 46, r: 58, b: 50, l: 60 },
+        margin: { t: 76, r: 60, b: 54, l: 62 },
         xaxis: { gridcolor: gridColor },
         yaxis: { gridcolor: gridColor },
-        legend: { orientation: 'h', y: 1.12 }
+        legend: { orientation: 'h', y: 1.11, x: 0 }
       };
 
       const guide = document.getElementById('chart-guide');
 
       if (type === 'sla') {
-        const d3Rows = extractRows(DATA.d3Monthly);
-        const d10Rows = extractRows(DATA.d10);
-        if (d3Rows.length) {
-          const k3 = Object.keys(d3Rows[0]);
-          const x3 = k3.find(k => /date|time|month|bulan/i.test(k)) || k3[0];
-          const y3 = k3.find(k => /sla|anom|mean/i.test(k)) || k3[1];
+        const byYear = DATA.d3Monthly?.by_year;
+        if (byYear) {
+          const dates = [], padang = [], bengkulu = [];
+          Object.keys(byYear).sort().forEach(yr => {
+            const pArr = byYear[yr].sla_padang_cm || [];
+            const bArr = byYear[yr].sla_bengkulu_cm || [];
+            for (let m = 0; m < 12; m++) {
+              const mm = String(m + 1).padStart(2, '0');
+              dates.push(`${yr}-${mm}-01`);
+              padang.push(pArr[m]);
+              bengkulu.push(bArr[m]);
+            }
+          });
           data.push({
-            x: d3Rows.map(r => r[x3]), y: d3Rows.map(r => Number(r[y3])),
-            name: 'SLA Pantai Barat Sumatra (D3, cm)', type: 'scatter', mode: 'lines',
-            line: { color: '#0284C7', width: 2.5 }
+            x: dates, y: padang,
+            name: 'SLA Padang (D3, cm)', type: 'scatter', mode: 'lines',
+            line: { color: '#0284C7', width: 2.6 }
+          });
+          data.push({
+            x: dates, y: bengkulu,
+            name: 'SLA Bengkulu (D3, cm)', type: 'scatter', mode: 'lines',
+            line: { color: '#06B6D4', width: 1.8, dash: 'dash' }
           });
         }
+        const d10Rows = extractRows(DATA.d10);
         if (d10Rows.length) {
           const k10 = Object.keys(d10Rows[0]);
           const x10 = k10.find(k => /date|time|month|bulan/i.test(k)) || k10[0];
           const y10 = k10.find(k => /dmi|iod/i.test(k)) || k10[1];
+          const filtered = d10Rows.filter(r => {
+            const s = String(r[x10] || '');
+            return s >= '2015-01' && s <= '2024-12-31';
+          });
+          const src = filtered.length ? filtered : d10Rows;
           data.push({
-            x: d10Rows.map(r => r[x10]), y: d10Rows.map(r => Number(r[y10])),
+            x: src.map(r => r[x10]), y: src.map(r => Number(r[y10])),
             name: 'Indeks DMI (D10, °C)', yaxis: 'y2', type: 'scatter', mode: 'lines',
-            line: { color: '#D97706', width: 2, dash: 'dot' }
+            line: { color: '#D97706', width: 2.2, dash: 'dot' }
           });
         }
-        layout.title = 'Deret Waktu SLA (D3) vs Indeks DMI (D10)';
+        layout.title = { text: 'Deret Waktu SLA Padang–Bengkulu (D3) vs Indeks DMI (D10), 2015–2024', y: 0.96 };
         layout.yaxis.title = 'SLA (cm)';
         layout.yaxis2 = { title: 'DMI (°C)', overlaying: 'y', side: 'right', gridcolor: 'transparent' };
-        guide.innerHTML = '<strong>Cara Membaca:</strong> Saat indeks DMI (emas) melonjak tinggi pada IOD Positif 2019, muka laut (biru) justru jatuh jauh di bawah nol.';
+        guide.innerHTML = '<strong>Cara Membaca:</strong> Saat indeks DMI (garis titik emas) melonjak tajam pada IOD Positif 2019 dan 2023, tinggi muka laut Padang (biru) dan Bengkulu (cyan) justru jatuh jauh di bawah nol hingga &minus;15 sampai &minus;22 cm.';
       }
       else if (type === 'lag') {
         const d = DATA.d3Lag;
@@ -1701,7 +1636,7 @@
             line: { color: '#E11D48', width: 1.5, dash: 'dashdot' }
           }];
         }
-        layout.title = 'Lag-Korelasi Angin Zonal Ekuator (D7) vs SLA (D3)';
+        layout.title = { text: 'Lag-Korelasi Angin Zonal Ekuator (D7) vs SLA (D3)', y: 0.96 };
         layout.xaxis.title = 'Lag (Hari) — Positif = Angin Mendahului SLA';
         layout.yaxis.title = 'Koefisien Korelasi (r)';
         guide.innerHTML = '<strong>Cara Membaca:</strong> Puncak korelasi positif terjadi pada <strong>lag +11 hari</strong> di Padang (r = 0.742) dan Bengkulu, lalu tiba di Cilacap pada <strong>lag +14 hari</strong>. Ini menjadi dasar ilmiah <em>lead time</em> peringatan dini BPBD.';
@@ -1731,9 +1666,9 @@
           layout.xaxis.ticktext = tickPoints.map(t => t.label);
           layout.xaxis.tickangle = -25;
           layout.yaxis.title = 'Waktu (2019, Pentad 5-Harian)';
-          layout.margin.b = 85;
+          layout.margin.b = 88;
         }
-        layout.title = 'Diagram Hovmöller Anomali SLA 2019 Sepanjang Lintasan Kelvin (D3)';
+        layout.title = { text: 'Diagram Hovmöller Anomali SLA 2019 Sepanjang Lintasan Kelvin (D3)', y: 0.96 };
         guide.innerHTML = '<strong>Cara Membaca:</strong> Pita warna biru tua (SLA negatif hingga &minus;35 cm) yang miring ke kanan-atas dari Ekuator menuju Padang, Bengkulu, dan Cilacap pada Juli–November 2019 membuktikan rambatan gelombang Kelvin <em>upwelling</em>.';
       }
       else if (type === 'ekman') {
@@ -1748,7 +1683,7 @@
             marker: { color: ['#10B981', '#0284C7', '#D97706'][i] }
           }));
         }
-        layout.title = 'Klimatologi vs 2019: Angin & Upwelling Ekman (D7)';
+        layout.title = { text: 'Klimatologi vs 2019: Angin & Upwelling Ekman (D7)', y: 0.96 };
         layout.yaxis.title = 'Nilai Parameter (D7)';
         guide.innerHTML = '<strong>Cara Membaca:</strong> Penguatan angin tenggara sejajar pantai pada Juli–November 2019 memicu transpor Ekman lepas pantai (upwelling lokal).';
       }
@@ -1771,7 +1706,7 @@
             name: `Klorofil-a (${y5})`, yaxis: 'y2', type: 'scatter', mode: 'lines', line: { color: '#10B981', width: 2.5 }
           });
         }
-        layout.title = 'Respons Upwelling: Pendinginan SST (D4) & Lonjakan Klorofil-a (D5)';
+        layout.title = { text: 'Respons Upwelling: Pendinginan SST (D4) & Lonjakan Klorofil-a (D5)', y: 0.96 };
         layout.yaxis.title = 'SST (°C)';
         layout.yaxis2 = { title: 'Klorofil-a (mg/m³)', overlaying: 'y', side: 'right', gridcolor: 'transparent' };
         guide.innerHTML = '<strong>Cara Membaca:</strong> Saat upwelling memuncak, suhu permukaan laut (oranye) turun drastis dan diikuti lonjakan konsentrasi klorofil-a (hijau).';
@@ -1802,9 +1737,9 @@
             });
           }
         }
-        layout.title = 'Validasi Lapangan: Anomali Muka Laut Bulanan Stasiun Pasut (D1)';
+        layout.title = { text: 'Validasi Lapangan: Anomali Muka Laut Bulanan Stasiun Pasut (D1)', y: 0.96 };
         layout.yaxis.title = 'Anomali terhadap MSL (cm)';
-        guide.innerHTML = '<strong>Cara Membaca:</strong> Rekaman stasiun pasut UHSLC Padang (merah) dan Cilacap (biru) memvalidasi langsung penurunan muka laut ekstrem pada akhir 2019 (hingga ~&minus;26 cm di bawah MSL Padang).';
+        guide.innerHTML = '<strong>Cara Membaca:</strong> Rekaman stasiun pasut UHSLC Padang (merah) dan Cilacap (biru) memvalidasi langsung penurunan muka laut ekstrem pada akhir 2019 (hingga ~&minus;26 cm di bawah MSL Padang). Celah garis menandakan kekosongan rekaman sensor asli UHSLC.';
       }
 
       Plotly.newPlot('plotly-chart', data, layout, { responsive: true });
@@ -1843,7 +1778,6 @@
     sliderLat.addEventListener('input', updateCalculator);
     updateCalculator();
 
-    // Jalankan pemuatan seluruh dataset
     initAllData();
   </script>
 </body>
